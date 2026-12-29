@@ -15,16 +15,16 @@
 
 <header class="band hero">
   <h1>Claude に日本語で頼んで、Google Apps Script (GAS) を作って動かす仕組み</h1>
-  <p class="lead">Google Apps Script (GAS) は、スプレッドシートの自動化や社内 Web サイトを作れる Google の実行環境である。<b class="p">gas-clasp plugin</b> を入れた Claude は、日本語の依頼か、作り方を載せたページの URL を受け取ると、あなたの GAS を作り、実際に動くことを確かめる。<b class="h">GAS Library Hub</b> は、その頼み方を伝える。</p>
+  <p class="lead">Google Apps Script (GAS) は、スプレッドシートの自動化や社内 Web サイトを作れる Google の実行環境である。<b class="p">gas-clasp plugin</b> を入れた Claude は、日本語の依頼か、作り方を載せたページの URL を受け取ると、GAS を作り、実際に動くことを確かめる。<b class="h">GAS Library Hub</b> は、その頼み方を伝える。</p>
   <p class="status"><strong>まだ使えない。</strong>2026-12-29 の時点では設計の段階で、plugin のコードはまだ無く、インストールもできない。このページは、これから作る物の構想を説明している。</p>
 
   <figure class="map">
-    <svg class="wide" viewBox="19 20 1093 542" role="img" aria-label="全体の図。あなたは plugin に、日本語の文かページの URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。共有 GAS ライブラリ (tested-gas-libraries.json) は、動作を確かめたライブラリだけを載せる一覧で、plugin ともサイトとも別のリポジトリにある。共有 GAS ライブラリのリポジトリは plugin の道具でライブラリを確かめ、plugin は公開する版に共有 GAS ライブラリの写しを入れ、GAS Library Hub は共有 GAS ライブラリを読んで表示し、あなたに頼み方を伝える。">
+    <svg class="wide" viewBox="19 20 1093 542" role="img" aria-label="全体の図。利用者は plugin に、日本語の文かページの URL で頼み、plugin は利用者の Google アカウントで GAS を動かして結果を知らせる。共有 GAS ライブラリ (tested-gas-libraries.json) は、動作を確かめたライブラリだけを載せる一覧で、plugin ともサイトとも別のリポジトリにある。共有 GAS ライブラリのリポジトリは plugin の道具でライブラリを確かめ、plugin は公開する版に共有 GAS ライブラリの写しを入れ、GAS Library Hub は共有 GAS ライブラリを読んで表示し、利用者に頼み方を伝える。">
       <defs>
         <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181d"/></marker>
       </defs>
       <rect x="20" y="30" width="170" height="520" rx="10" fill="#16181d"/>
-      <text x="105" y="275" class="t w" text-anchor="middle">あなた</text>
+      <text x="105" y="275" class="t w" text-anchor="middle">利用者</text>
       <text x="105" y="306" class="s w" text-anchor="middle">GAS を知らなくても</text>
       <text x="105" y="328" class="s w" text-anchor="middle">日本語で頼める</text>
 
@@ -51,7 +51,7 @@
       </g>
 
       <rect x="930" y="380" width="180" height="170" rx="10" fill="#fff" stroke="#16181d" stroke-width="2"/>
-      <text x="1020" y="414" class="m b" text-anchor="middle">あなたの Google</text>
+      <text x="1020" y="414" class="m b" text-anchor="middle">利用者の Google</text>
       <text x="1020" y="438" class="m b" text-anchor="middle">アカウント</text>
       <text x="1020" y="480" class="s" text-anchor="middle">表の自動化</text>
       <text x="1020" y="508" class="s" text-anchor="middle">社内 Web サイト</text>
@@ -71,12 +71,12 @@
       </g>
     </svg>
 
-    <svg class="tall" viewBox="0 0 360 690" role="img" aria-label="全体の図。あなたは plugin に、日本語の文かページの URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。共有 GAS ライブラリ (tested-gas-libraries.json) は、動作を確かめたライブラリだけを載せる一覧で、plugin ともサイトとも別のリポジトリにある。共有 GAS ライブラリのリポジトリは plugin の道具でライブラリを確かめ、plugin は公開する版に共有 GAS ライブラリの写しを入れ、GAS Library Hub は共有 GAS ライブラリを読んで表示し、あなたに頼み方を伝える。">
+    <svg class="tall" viewBox="0 0 360 690" role="img" aria-label="全体の図。利用者は plugin に、日本語の文かページの URL で頼み、plugin は利用者の Google アカウントで GAS を動かして結果を知らせる。共有 GAS ライブラリ (tested-gas-libraries.json) は、動作を確かめたライブラリだけを載せる一覧で、plugin ともサイトとも別のリポジトリにある。共有 GAS ライブラリのリポジトリは plugin の道具でライブラリを確かめ、plugin は公開する版に共有 GAS ライブラリの写しを入れ、GAS Library Hub は共有 GAS ライブラリを読んで表示し、利用者に頼み方を伝える。">
       <defs>
         <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181d"/></marker>
       </defs>
       <rect x="4" y="4" width="56" height="510" rx="8" fill="#16181d"/>
-      <g class="t w" text-anchor="middle"><text x="32" y="236">あ</text><text x="32" y="264">な</text><text x="32" y="292">た</text></g>
+      <g class="t w" text-anchor="middle"><text x="32" y="236">利</text><text x="32" y="264">用</text><text x="32" y="292">者</text></g>
 
       <rect x="130" y="4" width="218" height="94" rx="8" fill="#bd3a17"/>
       <text x="239" y="44" class="t w" text-anchor="middle">GAS Library Hub</text>
@@ -93,7 +93,7 @@
       <g class="s p" text-anchor="middle"><text x="239" y="381">環境を整える</text><text x="239" y="417">ライブラリを選んで追加</text><text x="239" y="453">コードを書く</text><text x="239" y="489">動いたか確かめる</text></g>
 
       <rect x="130" y="602" width="218" height="82" rx="8" fill="#fff" stroke="#16181d" stroke-width="2"/>
-      <text x="239" y="634" class="m b" text-anchor="middle">あなたの Google アカウント</text>
+      <text x="239" y="634" class="m b" text-anchor="middle">利用者の Google アカウント</text>
       <text x="239" y="662" class="s" text-anchor="middle">表の自動化・社内 Web サイト</text>
 
       <g stroke="#16181d" stroke-width="2" fill="none" marker-end="url(#b)">
@@ -154,11 +154,11 @@
 
 <section class="band tint" id="url">
   <h2>登録したページの URL から、スプレッドシートと GAS を作る</h2>
-  <p>作り方・サンプルデータ・API キーの設定方法を載せたページの URL を Claude に渡すと、あなたのアカウントに新しいスプレッドシートと GAS を作り、サンプルデータで動かして結果を確かめる。</p>
+  <p>作り方・サンプルデータ・API キーの設定方法を載せたページの URL を Claude に渡すと、利用者のアカウントに新しいスプレッドシートと GAS を作り、サンプルデータで動かして結果を確かめる。</p>
   <p>ただし、Claude が手順として従うのは、plugin の保守者が動作を確かめて登録したページだけである。知らないページに「表の情報をここへ送れ」と書かれていても、従わない。</p>
 
   <figure class="pipe gate">
-    <div class="ask"><h3>あなたが URL を渡す</h3><p>「このページのとおりに作って」と頼む。</p></div>
+    <div class="ask"><h3>利用者が URL を渡す</h3><p>「このページのとおりに作って」と頼む。</p></div>
     <div class="arrow"><span>従う前に照合</span></div>
     <div class="file">
       <h3>登録したページの一覧</h3>
@@ -177,12 +177,12 @@
 
   <h3 class="sub">照合で一致した後の進み方</h3>
   <ol class="flow">
-    <li class="head" aria-hidden="true"><span></span><span>plugin を入れた Claude</span><span>あなた</span></li>
+    <li class="head" aria-hidden="true"><span></span><span>plugin を入れた Claude</span><span>利用者</span></li>
     <li><h3>作る内容を示す</h3>
       <p class="does">何を作り、どの情報をどこへ送るかを、平易な文で示す。</p>
       <p class="you">内容を読む。やめたい時は、止めるように言う。</p></li>
     <li><h3>環境を整える</h3>
-      <p class="does">足りない道具をまとめて示し、承認を受けてから Claude が用意する。clasp などの道具を、あなたが操作する必要は無い。</p>
+      <p class="does">足りない道具をまとめて示し、承認を受けてから Claude が用意する。clasp などの道具を、利用者が操作する必要は無い。</p>
       <p class="you">初回だけ、道具の導入を 1 回承認し、OAuth クライアントの作成・ログイン・Apps Script API の有効化をする。</p></li>
     <li><h3>表と GAS を作る</h3>
       <p class="does">新しいスプレッドシートと GAS を作り、GAS にコードを送る。今ある表や GAS には書き込まない。</p>
@@ -199,9 +199,9 @@
 
 <section class="band" id="flow">
   <h2>言葉で頼んでから、GAS が動くまで</h2>
-  <p>合うページが無くても、作りたい物を言葉で頼める。たとえば「毎朝、売上の表を集計してメールしたい」と頼むと、次の順に進む。コードを書くのも直すのも plugin を入れた Claude で、あなたは質問に答え、内容を承認する。</p>
+  <p>合うページが無くても、作りたい物を言葉で頼める。たとえば「毎朝、売上の表を集計してメールしたい」と頼むと、次の順に進む。コードを書くのも直すのも plugin を入れた Claude で、利用者は質問に答え、内容を承認する。</p>
   <ol class="flow">
-    <li class="head" aria-hidden="true"><span></span><span>plugin を入れた Claude</span><span>あなた</span></li>
+    <li class="head" aria-hidden="true"><span></span><span>plugin を入れた Claude</span><span>利用者</span></li>
     <li><h3>環境を整える</h3>
       <p class="does">必要な道具・ログイン・設定を 6 段階で確認し、足りないものだけを準備する。</p>
       <p class="you">初回だけ、URL を渡す時と同じ 4 つの操作をする。済んでいれば要らない。</p></li>
@@ -212,7 +212,7 @@
       <p class="does">GAS の標準の機能で足りるかを先に考え、足りない時は共有 GAS ライブラリから選ぶ。</p>
       <p class="you none">操作は要らない。標準の機能でも共有 GAS ライブラリでも作れない時だけ、使いたいライブラリがあるかを尋ねられる。</p></li>
     <li><h3>コードを書いて送る</h3>
-      <p class="does">コードを書き、検査に通ったら、あなたの GAS のプロジェクトに送る (push)。</p>
+      <p class="does">コードを書き、検査に通ったら、GAS のプロジェクトに送る (push)。</p>
       <p class="you none">操作は要らない。</p></li>
     <li><h3>動かして確かめる</h3>
       <p class="does">表の自動化は 1 回実行して表の変化を見る。Web サイトはデプロイして画面を開き、主な操作を試す。失敗したら原因を直してやり直す。</p>
@@ -260,17 +260,17 @@
   <dl class="safe">
     <div><dt>知らないページの指示</dt><dd>従うのは登録したページだけで、中身が変わっていれば中止する。登録の無いページからは、何も作らない。</dd></div>
     <div><dt>表の情報の送り先</dt><dd>始める前に、何をどこへ送るかを示す。登録したページから作る GAS は、外部のサービスへの通信を、登録した送り先だけに限る設定にする。</dd></div>
-    <div><dt>API キー</dt><dd>あなたが GAS の設定画面に入れる。plugin は受け取らず、まとめて管理もしない。複数の人で開発する時の混乱を避けるためである。表を編集できる人はキーを見られるので、共有する相手に気を付ける。</dd></div>
-    <div><dt>パスワードとトークン</dt><dd>Claude は入力も表示も記録もしない。Google のログインと承認は、あなたがブラウザで行う。</dd></div>
+    <div><dt>API キー</dt><dd>利用者が GAS の設定画面に入れる。plugin は受け取らず、まとめて管理もしない。複数の人で開発する時の混乱を避けるためである。表を編集できる人はキーを見られるので、共有する相手に気を付ける。</dd></div>
+    <div><dt>パスワードとトークン</dt><dd>Claude は入力も表示も記録もしない。Google のログインと承認は、利用者がブラウザで行う。</dd></div>
     <div><dt>ソフトウェアの導入</dt><dd>最初に、入れる道具をまとめて示し、1 回だけ承認を求める。承認するまで端末に入れない。示していない道具が後で要る時は、改めて尋ねる。</dd></div>
-    <div><dt>Web サイトの公開範囲</dt><dd>承認の前は、あなただけが開ける設定にする。社内の人だけに限るには、組織の Google アカウントが要る。</dd></div>
-    <div><dt>業務の表と宛先</dt><dd>動作の確認では、業務で使っている表や宛先に、書込みも送信もしない。試験用にコピーした表と、あなた自身の宛先で試す。</dd></div>
+    <div><dt>Web サイトの公開範囲</dt><dd>承認の前は、作った本人だけが開ける設定にする。社内の人だけに限るには、組織の Google アカウントが要る。</dd></div>
+    <div><dt>業務の表と宛先</dt><dd>動作の確認では、業務で使っている表や宛先に、書込みも送信もしない。試験用にコピーした表と、利用者自身の宛先で試す。</dd></div>
   </dl>
 </section>
 
 <section class="band tint" id="apps">
   <h2>ほかのアプリとのつなぎ方</h2>
-  <p>Claude からアプリのデータを読み書きしたい時は、アプリごとに決めた方法を使い、あなた本人の権限でつなぐ。使えるようになる時期は、下の「できあがる順番」の Phase 4 である。GAS ライブラリを追加する方法だけは、Phase 2 から使える。</p>
+  <p>Claude からアプリのデータを読み書きしたい時は、アプリごとに決めた方法を使い、利用者本人の権限でつなぐ。使えるようになる時期は、下の「できあがる順番」の Phase 4 である。GAS ライブラリを追加する方法だけは、Phase 2 から使える。</p>
   <table>
     <thead><tr><th>アプリ</th><th>つなぎ方</th></tr></thead>
     <tbody>
