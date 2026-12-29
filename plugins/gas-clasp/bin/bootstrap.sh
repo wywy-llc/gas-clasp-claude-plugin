@@ -42,9 +42,12 @@ if ! bun=$(find_bun); then
   fi
   approved=no
   for argument in "$@"; do
-    [ "$argument" = --approve-tools ] && approved=yes
+    case $argument in
+      --approve-tools) [ "$approved" = check ] || approved=yes ;;
+      --check) approved=check ;; # 検査だけの時は、承認の引数があっても入れない
+    esac
   done
-  if [ "$approved" = no ]; then
+  if [ "$approved" != yes ]; then
     echo "fail Bun: 入っていない。次に: 下の文を本人に示し、承認されたら --approve-tools を付けて同じ command を打つ"
     for stage in clasp login "Apps Script API" project build; do
       echo "skip $stage: Bun を入れてから検査する"
@@ -62,6 +65,8 @@ if ! bun=$(find_bun); then
     echo "fail Bun: 入れられなかった。次に: https://bun.com/docs/installation の手順で入れてから、もう一度打つ"
     exit 1
   fi
+  # doctor が、承認を受けて入れたことを記録する。
+  export GAS_CLASP_BUN_INSTALLED=1
 fi
 
 exec "$bun" "$root/src/cli.ts" "$@"

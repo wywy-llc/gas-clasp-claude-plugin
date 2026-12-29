@@ -74,6 +74,7 @@ export function realDeps(): DoctorDeps {
     cwd: process.cwd(),
     bunVersion: Bun.version,
     bunPath: process.execPath,
+    bunInstalled: process.env.GAS_CLASP_BUN_INSTALLED === "1",
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     clasp: (root) =>
       root

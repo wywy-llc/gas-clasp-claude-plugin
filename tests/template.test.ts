@@ -4,6 +4,7 @@
 |P4|bootstrap.sh|Bun が無い端末で承認の引数が無い|何も入れずに承認の文を出す|Bun が無い → 6 段の行と承認の文を出し、何も入れない|
 |P4|bootstrap.sh|macOS でない端末|何も変えずに止まる|macOS でない → login の移行の URL を示して止まる|
 |P1|findVersionProblems|clasp の版だけが変わった|問題として返す|clasp の版だけを変える → plugin の版を上げるよう示す|
+|P5|bootstrap.sh|承認を受けて Bun を入れた|入れたことを script に渡す|Bun を入れた → 入れたことを doctor に渡す|
 */
 import { expect, test } from "bun:test";
 import { chmodSync, rmSync } from "node:fs";
@@ -19,11 +20,15 @@ import { fakeClasp, NEW_SERVICE, NOW, put, snapshot, tempDir } from "./helpers.t
 
 const BOOTSTRAP = join(PLUGIN_ROOT, "bin", "bootstrap.sh");
 
-function bootstrap(os: string, args: readonly string[]) {
+function bootstrap(os: string, args: readonly string[], commands: Readonly<Record<string, string>> = {}) {
   const home = tempDir();
   const bin = join(home, "bin");
   put(join(bin, "uname"), `#!/bin/sh\necho ${os}\n`);
   chmodSync(join(bin, "uname"), 0o755);
+  for (const [name, body] of Object.entries(commands)) {
+    put(join(bin, name), `#!/bin/sh\n${body}\n`);
+    chmodSync(join(bin, name), 0o755);
+  }
   // /usr/local/bin/bun がある端末では Bun が見つかるので、Bun が無い場合の test は飛ばす。
   const result = Bun.spawnSync(["/bin/sh", BOOTSTRAP, ...args], {
     env: { HOME: home, PATH: `${bin}:/usr/bin:/bin`, GAS_CLASP_BREW_BIN: join(home, "none") },
@@ -109,3 +114,19 @@ test("雛形から作った作業 folder → Node の無い環境で bun run che
   expect(changed.stdout).not.toMatch(/daily-sales check: .*error/);
   rmSync(root, { recursive: true, force: true });
 }, 180_000);
+
+test("Bun を入れた → 入れたことを doctor に渡す", () => {
+  const { output } = bootstrap("Darwin", ["doctor", "--approve-tools"], {
+    // brew の代わりに、環境変数を書き出すだけの bun を置く。
+    brew: 'mkdir -p "$HOME/none" && printf "#!/bin/sh\\necho installed=\\$GAS_CLASP_BUN_INSTALLED\\n" > "$HOME/none/bun" && chmod +x "$HOME/none/bun"',
+  });
+  expect(output).toContain("installed=1");
+});
+
+test("検査だけの mode で Bun が無い → 承認の引数があっても入れない", () => {
+  const { code, output } = bootstrap("Darwin", ["doctor", "--check", "--approve-tools"], {
+    brew: 'touch "$HOME/called"',
+  });
+  expect(code).toBe(1);
+  expect(output).toContain("fail Bun: 入っていない");
+});

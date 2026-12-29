@@ -16,9 +16,11 @@ import {
   listServiceDirs,
   readClaspConfig,
   readLedger,
+  type Service,
   writeFileAtomic,
 } from "../../templates/workspace/tools/ledger.ts";
 import { BUILD_DIR, pushRecordPath, pushService } from "../../templates/workspace/tools/push.ts";
+import { parseScriptId } from "../shared/script-id.ts";
 import { readState, updateState } from "../shared/state.ts";
 import { BUN_VERSION, CLASP_VERSION, compareVersions } from "../shared/versions.ts";
 import { createService, ServiceError, type ServiceRequest } from "../workspace/service.ts";
@@ -63,6 +65,8 @@ export interface DoctorDeps {
   readonly cwd: string;
   readonly bunVersion: string;
   readonly bunPath: string;
+  /** この実行の bootstrap.sh が、承認を受けて Bun を入れた。 */
+  readonly bunInstalled: boolean;
   readonly timeZone: string;
   /** 作業 folder の clasp を返す。null なら、固定した版の clasp を bun x で動かす。 */
   readonly clasp: (root: string | null) => ClaspRunner;
@@ -93,15 +97,18 @@ class Doctor {
   private context: ProjectContext;
   private readonly notes: string[] = [];
   private consentShown = false;
+  private bunVersion: string;
 
   constructor(
     private readonly options: DoctorOptions,
     private readonly deps: DoctorDeps,
   ) {
     this.context = findContext(options.workspace ? resolve(deps.cwd, options.workspace) : deps.cwd);
+    this.bunVersion = deps.bunVersion;
   }
 
   async run(): Promise<StageResult[]> {
+    if (this.deps.bunInstalled) this.recordApproval(["bun"]);
     const results: StageResult[] = [];
     const add = (stage: StageName, check: Check): boolean => {
       results.push({ stage, ...check });
@@ -151,12 +158,17 @@ class Doctor {
     return [...missing, ...toolsForPackages(missingPackages(this.root))];
   }
 
+  private recordApproval(tools: readonly ToolId[]): void {
+    const { approvedTools } = readState(this.deps.home);
+    updateState(this.deps.home, { approvedTools: [...new Set([...approvedTools, ...tools])].sort() });
+  }
+
   /** 足りない道具が承認されているかを見る。未承認なら承認の文を 1 回だけ出す。 */
   private approved(): boolean {
     const missing = this.missingTools();
     const state = readState(this.deps.home);
     if (this.options.approveTools && !this.options.checkOnly) {
-      updateState(this.deps.home, { approvedTools: [...new Set([...state.approvedTools, ...missing])].sort() });
+      this.recordApproval(missing);
       return true;
     }
     if (missing.every((tool) => state.approvedTools.includes(tool))) return true;
@@ -183,7 +195,8 @@ class Doctor {
         `${need}。${command.join(" ")} で新しくできなかった。次に: https://bun.com/docs/installation の手順で更新する`,
       );
     }
-    return pass(`${version.stdout.trim()} に更新した`);
+    this.bunVersion = version.stdout.trim();
+    return pass(`${this.bunVersion} に更新した`);
   }
 
   private async checkClasp(): Promise<Check> {
@@ -287,9 +300,14 @@ class Doctor {
     const listed = await clasp(["list-scripts", "--json"], { cwd });
     if (listed.code !== 0) return fail(explainClaspError(`${listed.stdout}\n${listed.stderr}`).message);
     // 一覧は Drive API で取るので、Apps Script API の設定は、手元の GAS があればそれを読んで確かめる。
-    const target = this.root ? listServiceDirs(this.root)[0] : undefined;
-    if (!this.root || !target) return pass(`login を使って GAS の一覧を読めた (設定は ${API_SETTINGS_URL})`);
-    const versions = await clasp(["list-versions", "--json"], { cwd: join(this.root, "apps", target) });
+    const service = this.root ? listServiceDirs(this.root)[0] : undefined;
+    const target = this.root && service ? join(this.root, "apps", service) : cwd;
+    if (!readClaspConfig(target)?.scriptId) {
+      return pass(
+        `login を使って GAS の一覧を読めた。Apps Script API の設定は GAS を作る時に確かめる (${API_SETTINGS_URL})`,
+      );
+    }
+    const versions = await clasp(["list-versions", "--json"], { cwd: target });
     if (versions.code !== 0) {
       const error = explainClaspError(`${versions.stdout}\n${versions.stderr}`);
       if (error.kind !== "script-id" && error.kind !== "permission") return fail(error.message);
@@ -308,7 +326,19 @@ class Doctor {
           "サービスがまだ無い。次に: 新しく作るか、今ある GAS を取り込むかを本人に選んでもらい、--new か --clone <scriptId> に --id・--name・--purpose を付ける",
         );
       }
-      if (!ids.includes(this.options.create.id)) {
+      const { id, name, source } = this.options.create;
+      if (ids.includes(id)) {
+        // 途中で止まった依頼の打ち直しは続ける。同じ id の別の物なら、今のサービスに push しないように止める。
+        const row = readRows(root).find((service) => service.id === id);
+        if (
+          row &&
+          (row.name !== name || (source.kind === "clone" && parseScriptId(source.scriptId) !== row.scriptId))
+        ) {
+          return fail(
+            `「${id}」は、サービス「${row.name}」(${row.purpose}) が使っている。次に: 新しく作るなら別の --id を付ける。今のサービスを直すなら --service ${id} を付ける`,
+          );
+        }
+      } else {
         try {
           const service = await createService(root, this.options.create, {
             clasp: this.deps.clasp(root),
@@ -341,13 +371,7 @@ class Doctor {
   private targets(ids: readonly string[]): { id: string; missing: boolean }[] {
     const wanted = this.options.service ?? this.options.create?.id;
     if (wanted) return [{ id: wanted, missing: !ids.includes(wanted) }];
-    let recorded: string[] = [];
-    try {
-      recorded = this.root ? readLedger(this.root).services.map((service) => service.id) : [];
-    } catch (error) {
-      // 台帳が読めない時は、folder の側の検査が理由を示す。
-      if (!(error instanceof LedgerError)) throw error;
-    }
+    const recorded = this.root ? readRows(this.root).map((service) => service.id) : [];
     return [...new Set([...ids, ...recorded])].map((id) => ({ id, missing: false }));
   }
 
@@ -415,13 +439,26 @@ class Doctor {
 
   private logSummary(): void {
     const root = this.root;
-    if (!root) return;
+    if (!root) {
+      this.deps.log(
+        `使う道具: Bun ${this.bunVersion}, @google/clasp ${CLASP_VERSION} (clasp は project に入れず、bun x で動かす)`,
+      );
+      return;
+    }
     const versions = TOOLS.flatMap((tool) =>
       tool.packages.map((name) => `${name} ${installedVersion(root, name) ?? "なし"}`),
     );
-    this.deps.log(
-      `入っている道具: Bun ${this.deps.bunVersion}, ${versions.join(", ")} (作業 folder: ${basename(root)})`,
-    );
+    this.deps.log(`入っている道具: Bun ${this.bunVersion}, ${versions.join(", ")} (作業 folder: ${basename(root)})`);
+  }
+}
+
+/** 台帳の行。読めない時は空にする。理由は folder の側の検査が示す。 */
+function readRows(root: string): readonly Service[] {
+  try {
+    return readLedger(root).services;
+  } catch (error) {
+    if (!(error instanceof LedgerError)) throw error;
+    return [];
   }
 }
 

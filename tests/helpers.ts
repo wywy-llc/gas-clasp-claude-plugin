@@ -114,6 +114,7 @@ export function fakeMachine(clasp: FakeClasp, change: Partial<DoctorDeps> = {}):
     cwd: tempDir(),
     bunVersion: "1.5.0",
     bunPath: "/fake/bun",
+    bunInstalled: false,
     timeZone: "Asia/Tokyo",
     clasp: () => clasp.run,
     run: async (command, cwd) => {

@@ -100,15 +100,22 @@ export function createWorkspace(root: string, version: string = readPluginVersio
   return notes;
 }
 
-/** 道具の版と plugin が置いた file を今の版に合わせる。利用者が直した file は変えない。 */
+/** 道具の版と plugin が置いた file を今の版に合わせる。利用者が直した file は変えない。plugin の版が同じなら、道具の版だけを戻す。 */
 export function updateWorkspace(root: string, version: string = readPluginVersion()): string[] {
   const current = readPackage(root);
   const mark = isRecord(current.gasClasp) ? current.gasClasp : {};
   const recorded = typeof mark.pluginVersion === "string" ? mark.pluginVersion : "0.0.0";
-  if (compareVersions(version, recorded) <= 0) return [];
-  const notes: string[] = [];
+  const order = compareVersions(version, recorded);
+  // 記録の方が新しい時は、古い plugin の版へ戻さない。
+  if (order < 0) return [];
+  const base: unknown = JSON.parse(template("package.json"));
+  const pinned = stringMap(isRecord(base) ? base.devDependencies : {});
+  const used = stringMap(current.devDependencies);
+  const drifted = Object.keys(pinned).filter((name) => used[name] !== pinned[name]);
+  if (order === 0 && drifted.length === 0) return [];
+  const notes = order === 0 ? [`package.json の ${drifted.join("、")} を、plugin が固定した版に戻した`] : [];
   const hashes = stringMap(mark.files);
-  for (const [from, to] of MANAGED) {
+  for (const [from, to] of order === 0 ? [] : MANAGED) {
     const path = join(root, to);
     const next = template(from);
     if (existsSync(path)) {
@@ -123,11 +130,7 @@ export function updateWorkspace(root: string, version: string = readPluginVersio
     writeFileAtomic(path, next);
     hashes[to] = sha256(next);
   }
-  const base: unknown = JSON.parse(template("package.json"));
-  const devDependencies = {
-    ...stringMap(current.devDependencies),
-    ...stringMap(isRecord(base) ? base.devDependencies : {}),
-  };
+  const devDependencies = { ...used, ...pinned };
   writeFileAtomic(
     join(root, "package.json"),
     `${JSON.stringify({ ...current, devDependencies, gasClasp: { ...mark, pluginVersion: version, files: hashes } }, null, 2)}\n`,

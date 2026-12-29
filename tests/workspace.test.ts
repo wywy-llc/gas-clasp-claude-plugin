@@ -8,6 +8,7 @@
 |P3|pushService|clasp が exit 0 で file の一覧を返さない|失敗として扱う|clasp が push を飛ばした → 失敗として扱う|
 |P6|pushService|services.json が無い|push を止める|台帳が無い → push を止めて作り直しを示す|
 |P1|planRegion|印の外に足した行|1 文字も変えない|区間の外に足した行 → 更新の後も残る|
+|P6|updateWorkspace|plugin の版は同じで、clasp の版だけが書き換わっている|固定した版に戻し、ほかは変えない|plugin の版が同じで clasp の版が違う → 固定した版に戻す|
 */
 import { expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -233,4 +234,28 @@ test("変えた file → 検査を打つ folder を選ぶ", () => {
   expect(checkDirFor("/w", "/w/shared/mail/index.ts")).toBe("/w");
   expect(checkDirFor("/w", "/w/services.json")).toBeNull();
   expect(checkDirFor("/w", "/elsewhere/a.ts")).toBeNull();
+});
+
+test("plugin の版が同じで clasp の版が違う → 固定した版に戻す", () => {
+  const root = tempDir();
+  createWorkspace(root, "0.1.0");
+  const path = join(root, "package.json");
+  const original = readJson(path);
+  putJson(path, {
+    ...original,
+    devDependencies: { ...(original.devDependencies as object), "@google/clasp": "3.0.0", dayjs: "1.0.0" },
+  });
+  expect(updateWorkspace(root, "0.1.0").join()).toContain("@google/clasp");
+  expect(readJson(path).devDependencies).toMatchObject({ "@google/clasp": "3.4.1", dayjs: "1.0.0" });
+  expect(updateWorkspace(root, "0.1.0")).toEqual([]);
+});
+
+test("記録の方が新しい plugin → clasp の版が違っても戻さない", () => {
+  const root = tempDir();
+  createWorkspace(root, "0.2.0");
+  const path = join(root, "package.json");
+  putJson(path, { ...readJson(path), devDependencies: { "@google/clasp": "3.9.0" } });
+  const before = snapshot(root);
+  expect(updateWorkspace(root, "0.1.0")).toEqual([]);
+  expect(snapshot(root)).toEqual(before);
 });

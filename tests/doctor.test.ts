@@ -7,6 +7,9 @@
 |P4|clasp create-script|Apps Script API が無効の error|設定の URL を示し、file を作らない|API が無効で GAS を作れない → 設定の URL を示しサービスを作らない|
 |P6|道具の承認の記録|state.json が壊れている|未承認として扱う|承認の記録が壊れている → 承認を求め直す|
 |P2|Bun の版|固定した版の 1 つ下|承認を求める|Bun が 1 つ古い → 承認の文に Bun の行が出る|
+|P3|checkApi|既存の project の list-versions が API 無効の error を返す|設定の URL を示す|既存の project で API が無効 → API の段が fail になり設定の URL を示す|
+|P2|checkProject|ある id に違う名前の物を --new で頼む|作らずに別の id を求める|同じ id で違う物を頼む → 作らずに別の id を求める|
+|P6|承認の記録|bootstrap.sh がこの実行で Bun を入れた|Bun も承認済みとして残す|この実行で Bun を入れた → 次に版が上がっても承認を求めない|
 */
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
@@ -266,4 +269,60 @@ test("fail の行 → すべてに次の操作が書いてある", async () => {
   const failures = machine.lines.filter((line) => line.startsWith("fail "));
   expect(failures.length).toBeGreaterThan(2);
   for (const line of failures) expect(line).toContain("次に:");
+});
+
+test("既存の project で API が無効 → API の段が fail になり設定の URL を示す", async () => {
+  const clasp = fakeClasp();
+  const machine = fakeMachine(clasp);
+  putJson(join(machine.deps.cwd, ".clasp.json"), { scriptId: SCRIPT_A });
+  clasp.override["list-versions"] = failed("User has not enabled the Apps Script API.");
+  expect(await runDoctor(options({ approveTools: true }), machine.deps)).toBe(1);
+  expect(machine.lines.find((text) => text.startsWith("fail Apps Script API"))).toContain(API_SETTINGS_URL);
+});
+
+test("サービスの無い作業 folder → API の toggle を GAS を作る時に確かめることを示す", async () => {
+  const machine = fakeMachine(fakeClasp());
+  await runDoctor(options({ approveTools: true }), machine.deps);
+  expect(machine.lines.find((text) => text.startsWith("pass Apps Script API"))).toContain("GAS を作る時に確かめる");
+});
+
+test("既存の project → 終わりに道具の版を示す", async () => {
+  const machine = fakeMachine(fakeClasp());
+  putJson(join(machine.deps.cwd, ".clasp.json"), { scriptId: SCRIPT_A });
+  expect(await runDoctor(options({ approveTools: true }), machine.deps)).toBe(0);
+  expect(machine.lines.at(-1)).toContain("Bun 1.5.0, @google/clasp 3.4.1");
+});
+
+test("この実行で Bun を入れた → 次に版が上がっても承認を求めない", async () => {
+  const machine = fakeMachine(fakeClasp(), { bunInstalled: true });
+  await runDoctor(options({ approveTools: true }), machine.deps);
+  expect(readJson(join(machine.deps.home, ".gas-clasp/state.json"))).toMatchObject({
+    approvedTools: expect.arrayContaining(["bun", "clasp"]),
+  });
+  const later = fakeMachine(fakeClasp(), { home: machine.deps.home, bunVersion: "1.4.9" });
+  await runDoctor(options(), later.deps);
+  expect(later.commands[0]).toEqual(["/fake/bun", "upgrade"]);
+});
+
+test("同じ id で違う物を頼む → 作らずに別の id を求める", async () => {
+  const { clasp, machine, root } = await readyMachine();
+  const before = snapshot(root);
+  const create = { ...NEW_SERVICE, name: "在庫の表", purpose: "在庫を数える" };
+  expect(await runDoctor(options({ create }), machine.deps)).toBe(1);
+  expect(machine.lines.find((text) => text.startsWith("fail project"))).toContain("売上の集計メール");
+  expect(snapshot(root)).toEqual(before);
+  expect(clasp.calls.map((call) => call[0])).not.toContain("push");
+});
+
+test("同じ依頼をもう一度打つ → 作り直さずに 0 で終わる", async () => {
+  const { clasp, machine } = await readyMachine();
+  expect(await runDoctor(options({ create: NEW_SERVICE }), machine.deps)).toBe(0);
+  expect(clasp.calls.map((call) => call[0])).not.toContain("create-script");
+});
+
+test("古い Bun を更新した → 終わりに更新の後の版を示す", async () => {
+  const { clasp, machine, root } = await readyMachine();
+  const old = fakeMachine(clasp, { home: machine.deps.home, cwd: root, bunVersion: "1.4.9" });
+  expect(await runDoctor(options({ approveTools: true }), old.deps)).toBe(0);
+  expect(old.lines.at(-1)).toContain("Bun 1.5.0");
 });

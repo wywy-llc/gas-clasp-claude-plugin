@@ -50,6 +50,16 @@ function findUpFile(from: string, name: string): string | null {
   }
 }
 
+/** project が使う package manager。lockfile が repo の root にある構成 (workspaces) も見る。 */
+function findPackageManager(from: string): PackageManager | null {
+  const found = LOCKFILES.flatMap(([name, manager]) => {
+    const path = findUpFile(from, name);
+    return path ? [{ depth: dirname(path).length, manager }] : [];
+  });
+  // 近い folder の lockfile を採る。同じ folder なら LOCKFILES の順による。
+  return found.sort((a, b) => b.depth - a.depth)[0]?.manager ?? null;
+}
+
 function findManifests(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     if (entry.name === "node_modules" || entry.name.startsWith(".")) return [];
@@ -104,13 +114,14 @@ export function resolveProject(dir: string, service: string | null, manifest: st
       );
     }
     const root = join(context.root, "apps", id);
+    const tsconfig = join(root, "tsconfig.json");
     return {
       kind: "workspace",
       root,
       claspRoot: root,
       workspaceRoot: context.root,
       manifestPath: join(root, "appsscript.json"),
-      tsconfigPath: join(root, "tsconfig.json"),
+      tsconfigPath: existsSync(tsconfig) ? tsconfig : null,
       scriptId: readClaspConfig(root)?.scriptId ?? null,
       contentDir: join(root, "dist"),
       bundler: true,
@@ -124,8 +135,6 @@ export function resolveProject(dir: string, service: string | null, manifest: st
   const tsconfigPath = findUpFile(context.root, "tsconfig.json");
   const packagePath = findUpFile(context.root, "package.json");
   const config = readClaspConfig(context.root);
-  const base = packagePath ? dirname(packagePath) : context.root;
-  const lock = LOCKFILES.find(([name]) => existsSync(join(base, name)));
   return {
     kind: "existing",
     root: tsconfigPath ? dirname(tsconfigPath) : context.root,
@@ -136,6 +145,7 @@ export function resolveProject(dir: string, service: string | null, manifest: st
     scriptId: config?.scriptId ?? null,
     contentDir: resolve(context.root, config?.rootDir ?? "."),
     bundler: usesBundler(packagePath),
-    packageManager: lock?.[1] ?? (packagePath ? "npm" : null),
+    packageManager:
+      findPackageManager(packagePath ? dirname(packagePath) : context.root) ?? (packagePath ? "npm" : null),
   };
 }

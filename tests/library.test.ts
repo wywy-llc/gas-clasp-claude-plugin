@@ -10,6 +10,8 @@
 |P4|fetchSource|clone-script が落ちる|一時 folder を消して本人に頼む|source を読めない → 一時 folder を残さずに source か仕様を求める|
 |P5|discardSource|一時 folder でない path|消さない|一時 folder でない path → 消さない|
 |P6|readBaseline|追加の前から error がある project|増えた error だけを数える|追加の前からある error → 数えない|
+|P1|resolveProject|lockfile が package.json より上の repo の root にある|その lockfile の package manager を使う|lockfile が repo の root にある → その package manager を選ぶ|
+|P2|resolveProject|repo の外に別の lockfile がある|拾わずに npm とする|repo の外の lockfile → 拾わない|
 */
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
@@ -461,4 +463,39 @@ test("写しを 1 文字変える・版を上げない → 検査が落ちる", 
 test("同じ中身の plugin → fingerprint が同じになる", () => {
   expect(fingerprint()).toBe(fingerprint());
   expect(fingerprint()).toMatch(/^[0-9a-f]{64}$/);
+});
+
+test("lockfile が repo の root にある → その package manager を選ぶ", () => {
+  const root = tempDir();
+  put(join(root, ".git/HEAD"), "ref: refs/heads/main\n");
+  put(join(root, "pnpm-lock.yaml"), "");
+  putJson(join(root, "apps/gas/package.json"), { name: "gas" });
+  putJson(join(root, "apps/gas/.clasp.json"), { scriptId: OTHER });
+  putJson(join(root, "apps/gas/appsscript.json"), {});
+  expect(resolveProject(join(root, "apps/gas"), null, null).packageManager).toBe("pnpm");
+});
+
+test("repo の外の lockfile → 拾わない", () => {
+  const outer = tempDir();
+  put(join(outer, "yarn.lock"), "");
+  const root = join(outer, "repo");
+  put(join(root, ".git/HEAD"), "ref: refs/heads/main\n");
+  putJson(join(root, "package.json"), { name: "gas" });
+  putJson(join(root, ".clasp.json"), { scriptId: OTHER });
+  putJson(join(root, "appsscript.json"), {});
+  expect(resolveProject(root, null, null).packageManager).toBe("npm");
+});
+
+test("JavaScript のサービス → manifest だけを書き換えて終わる", async () => {
+  const clasp = fakeClasp();
+  clasp.override["list-versions"] = versions(8);
+  const root = tempDir();
+  createWorkspace(root, "0.1.0");
+  const source = { kind: "new", container: "sheets", language: "js" } as const;
+  await createService(root, { ...NEW_SERVICE, source }, { clasp: clasp.run, now: () => NOW, timeZone: "Asia/Tokyo" });
+  const project = resolveProject(root, null, null);
+  expect(project.tsconfigPath).toBeNull();
+  const result = await addLibrary(project, request(), makeDeps(clasp));
+  expect(result.needsTypes).toEqual([]);
+  expect(libraries(project.manifestPath)).toHaveLength(1);
 });
