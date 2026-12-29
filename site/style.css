@@ -27,6 +27,8 @@ h1 { font-size: clamp(30px, 4.6vw, 50px); font-weight: 800; }
 h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; margin-bottom: 14px; }
 h3 { font-size: 18px; font-weight: 700; }
 section > p { max-width: 46em; }
+section > p + p { margin-top: 12px; }
+section > p.note { margin-top: 24px; }
 a { color: var(--plugin); text-underline-offset: 3px; }
 a:focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
 
@@ -94,9 +96,18 @@ figcaption { max-width: 46em; margin-top: 18px; color: var(--sub); font-size: 15
 .readers p { font-size: 15px; line-height: 1.65; margin-top: 4px; }
 .sub { margin: 40px 0 8px; font-size: 21px; }
 
-/* 勝手に進めないこと */
+/* URL の照合 */
+.gate { grid-template-columns: 1fr 104px 1.25fr 104px 1.25fr; }
+.ask { background: var(--ink); color: #fff; border-radius: 10px; padding: 22px; }
+.ask p { margin-top: 6px; font-size: 15px; line-height: 1.65; }
+.file li { margin-top: 8px; padding-left: 26px; position: relative; line-height: 1.6; font-weight: 700; }
+.file li::before { content: ""; position: absolute; left: 3px; top: 4px; width: 7px; height: 13px; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(40deg); }
+.stop { background: #fff; border: 2px dashed var(--ink); }
+
+/* 何で守られるか */
 .safe { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin-top: 20px; }
 .safe div { padding: 16px 0; border-top: 2px solid var(--ink); }
+.safe div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .safe dt { font-weight: 700; font-size: 18px; }
 
 /* アプリの表 */

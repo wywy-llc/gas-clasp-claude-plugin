@@ -80,7 +80,7 @@ Sheets・Docs・Slides・Drive は P1 のままとする。公式 connector と 
 |--|--|--|--|--|
 | P1 | claude.ai の公式 connector | Google Sheets・Docs・Slides・Drive など、公式 connector のあるアプリ | user が connector の設定画面で有効にし、自分のアカウントで sign-in する | 必要な connector の名前の一覧だけ |
 | P2 | plugin の `.mcp.json` の remote MCP | 公式 connector の無いアプリ | 初回に user が MCP の認証の画面で OAuth の sign-in をする | server の `type: "http"` と `url` だけ |
-| P3 | user の GAS project に追加する GAS library | P1 も P2 も無く、GAS library があるアプリ | library の手順に従い、user がアプリ側で client を登録して Client ID と Client Secret を発行し、自分の GAS project の Script Properties に置き、初回の実行で OAuth の sign-in をする | アプリの名前と、`verified.json` の library の `id` だけ (下の「確かめる library を選ぶ条件」)。`verified.json` に無い library は、user が渡した scriptId で追加する |
+| P3 | user の GAS project に追加する GAS library | P1 も P2 も無く、GAS library があるアプリ | library の手順に従い、user がアプリ側で client を登録して Client ID と Client Secret を発行し、自分の GAS project の設定画面 (plugin-spec.md の DR-014) で Script Properties に置き、初回の実行で OAuth の sign-in をする | アプリの名前と、`verified.json` の library の `id` だけ (下の「確かめる library を選ぶ条件」)。`verified.json` に無い library は、user が渡した scriptId で追加する |
 | P4 | user の端末に入れる `gwscli` | 公式 connector の無い Google アプリ (Chat・Tasks・連絡先) | user が DR-004 の project で要る service を有効にし、agent 用の OAuth client を登録して、browser で sign-in する | service の名前と公式の手順の URL だけ |
 
 ## plugin の file

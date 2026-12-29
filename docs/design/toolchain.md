@@ -1,6 +1,6 @@
 # gas-clasp-claude-plugin の toolchain の構成
 
-要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にある。本書は、その要件を満たす toolchain と directory の構成、GAS library の追加と型の用意の方式、確認済みの library の一覧の置き場所と「使える」の基準を決める。利用者・Phase・作りたい物の作成の判断 (DR-006・DR-007・DR-010) は plugin-spec.md に、アプリへの接続の判断 (DR-002・DR-003・DR-005) は [mcp-connections.md](mcp-connections.md) にある。
+要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にある。本書は、その要件を満たす toolchain と directory の構成、GAS library の追加と型の用意の方式、確認済みの library の一覧の置き場所と「使える」の基準を決める。page の URL からの構築の判断 (DR-012) も本書に置く。利用者・Phase・作りたい物の作成・道具の導入の承認・API キーの設定の判断 (DR-006・DR-007・DR-010・DR-013・DR-014) は plugin-spec.md に、アプリへの接続の判断 (DR-002・DR-003・DR-005) は [mcp-connections.md](mcp-connections.md) にある。
 
 ## DR-001: toolchain を Bun に統一する
 
@@ -122,7 +122,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 
 **受渡しの形**
 
-- 向きは plugin からサイトへの一方向だけにする。サイトから plugin へ渡す data は無い。
+- 向きは plugin からサイトへの一方向だけにする。サイトから plugin へ渡す data は無い。user が渡した URL の page を、登録の内容と照合するために読むこと (DR-012) は、library の一覧の受渡しに含めない。
 - サイトが読む URL は `https://raw.githubusercontent.com/wywy-llc/gas-clasp-claude-plugin/main/plugins/gas-clasp/libraries/verified.json` とする。
 - サイトの build は、main でこの file が変わった時と、週に 1 回、本 repo の GitHub Actions (L16) がサイトの deploy hook を呼んで始める。週に 1 回の build は、期限を過ぎた行をサイトから外すためである。
 - `schemaVersion` を上げる変更では、先にサイトを新旧の両方を読めるように直してから、本 repo の file を変える。
@@ -210,6 +210,29 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 - 欠点: 確認に保守者の手作業が残る — Mitigation: 追加・push・記録は `verify-library` が行い、人は関数の選択と実行結果の確認だけをする。
 - 欠点: 180 日は実績の無い見積もりである — Mitigation: 最初の 10 件の確かめ直しの結果で見直す。
 
+## DR-012: page の URL からの構築は、plugin に登録した page だけに従う
+
+**Status:** Accepted (2026-12-29 に user が選んだ)
+
+**Context:** 作り方・サンプルデータ・API キーの設定方法を載せた page の URL を Claude に渡すだけで、自分のスプレッドシートと GAS ができるようにしたい。一方、page の文を Claude への指示として扱うと、悪意のある page や書き換えられた page の指示で、表の情報が外へ送られる恐れがある。
+
+**Decision:** 保守者が動作を確かめた page の URL・中身の hash・code の版を、plugin に同梱する一覧 `registered.json` に持つ。plugin が手順として従うのは、一覧に URL があり、中身が一覧の hash と一致する page だけとする。中身が変わっていれば止まる。一覧に無い URL は、参考として読むだけにし、構築しない。
+
+|案|採らなかった理由|
+|-|-|
+|登録した page だけに従い、中身が変わったら止まる|採用|
+|URL の登録だけを確かめ、中身の変更は見ない|登録の後に page が書き換えられると、確かめていない指示に従う|
+|どの page にも従い、始める前に user の承認を得る|初学者は、code が情報をどこへ送るかを読んで判断できない|
+|page を読まず、plugin に同梱した手順だけを使う|URL を渡すだけで始められるという構想を満たさない|
+
+**Consequences:**
+
+- 利点: user が URL を渡すだけで始められ、従う指示は保守者が確かめたものに限られる。
+- 利点: 一覧は plugin に同梱するので、page の側から登録を書き換えられない。
+- 欠点: page の手順の部分を直すたびに、確かめ直しと plugin の更新が要る — Mitigation: hash の対象を手順の部分・code・サンプルデータに限り、関連記事や装飾の変更では止めない。
+- 欠点: plugin を更新していない利用者は、直した page を使えない — Mitigation: 止まった時に、plugin の更新で直る場合があることを示す (FR-082)。
+- 欠点: 保守者の確認に漏れがあれば、確かめた page でも意図しない送信が起きうる — Mitigation: manifest の `urlFetchWhitelist` で、`UrlFetchApp` の送り先を登録したものに限る (FR-084)。
+
 ## plugin repo の構成
 
 layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-security`) に合わせる。
@@ -221,7 +244,7 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 | L3  | `plugins/gas-clasp/skills/setting-up-gas/SKILL.md`                                                           | FR-001 の skill                                                                       |
 | L4  | `plugins/gas-clasp/commands/gas-setup.md`                                                                    | FR-003 の command                                                                     |
 | L5  | `plugins/gas-clasp/hooks/hooks.json`                                                                         | FR-002 の hook。公式の例と同じく `sh "${CLAUDE_PLUGIN_ROOT}/bin/bootstrap.sh"` を呼ぶ |
-| L6  | `plugins/gas-clasp/bin/bootstrap.sh`                                                                         | Bun が無ければ導入を提案し、あれば doctor を起動する                                  |
+| L6  | `plugins/gas-clasp/bin/bootstrap.sh`                                                                         | Bun が無ければ、FR-017 のまとめた文で導入の承認を求め、あれば doctor を起動する                                  |
 | L7  | `plugins/gas-clasp/src/doctor/*.ts`                                                                          | 6 段の検査と修正。Bun で直接実行する。雛形の印が無い project では Bun・login・Apps Script API の 3 段だけを扱う (FR-049)                                                  |
 | L8  | `plugins/gas-clasp/templates/gas-ts/`                                                                        | GAS の雛形 (下の T 表)                                                                |
 | L9  | repo root の `package.json`・`bun.lock`・`biome.json`・`tsconfig.json`・`CLAUDE.md`・`.claude/settings.json` | repo 全体の toolchain と、Claude 向けの規則と hook                                    |
@@ -230,8 +253,10 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 | L12 | `plugins/gas-clasp/skills/adding-gas-library/references/dts-conventions.md` | AI が型を作る時の規約 (下の「型の規約」) |
 | L13 | `plugins/gas-clasp/libraries/verified.json` | 確認済みの library の一覧の正本 (DR-009) |
 | L14 | `plugins/gas-clasp/src/verify/*.ts` | `verify-library` (FR-061) と、一覧の検査 (FR-062)。追加は L10 を呼ぶ |
-| L15 | `plugins/gas-clasp/skills/building-gas-app/SKILL.md` | 作りたい物の作成の skill (FR-070〜FR-077)。L7・L10・L13 を使う |
-| L16 | `.github/workflows/verified-libraries.yml` | L13 の検査を PR で走らせる。main で L13 が変わった時と週に 1 回、サイトの deploy hook を呼ぶ。hook の URL は repo の secret に置く |
+| L15 | `plugins/gas-clasp/skills/building-gas-app/SKILL.md` | 作りたい物の作成の skill (FR-070〜FR-078・FR-080〜FR-085)。L7・L10・L13・L17・L18 を使う |
+| L16 | `.github/workflows/verified-libraries.yml` | L13 と L17 の検査を PR で走らせる。main で L13 が変わった時と週に 1 回、サイトの deploy hook を呼ぶ。hook の URL は repo の secret に置く |
+| L17 | `plugins/gas-clasp/pages/registered.json` | 登録した page の一覧の正本 (DR-012) |
+| L18 | `plugins/gas-clasp/src/page/*.ts` | `check-page` (FR-080・FR-082) と、登録のための `verify-page` (FR-086) |
 
 アプリへの接続の file (`.mcp.json`・`connectors.md`・`connecting-apps` の skill) は、[mcp-connections.md](mcp-connections.md) の M1〜M3 で定める。
 
@@ -247,6 +272,7 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 | T6 | `types/gas-libraries/` | AI が作った型と `globals.d.ts` を置く。`tsconfig.json` の `include` に入れる。`rootDir` (`dist`) の外にあるので、GAS には送られない |
 | T7 | `package.json` の `gasClasp.template` | 本 plugin が作った雛形の印。無い project は既存の project として扱う (FR-049) |
 | T8 | 社内 Web サイト用の `src/web/` | `HtmlService` で画面を返す `doGet` と、画面の HTML。user が Web サイトを頼んだ時だけ足す。build は HTML を `dist` へ写し、`doGet` と、画面の `google.script.run` が呼ぶ関数を T1 の stub の対象に入れる。manifest の `webapp` は `access: MYSELF` から始める (FR-075) |
+| T9 | 登録した page の code 用の `src/page/` | 登録した版の JavaScript を、変換せずに置く。build は bundler にかけずに `dist` へ写す。登録した時の動作と、top-level の関数を保つためである。同じ理由で、Biome と型検査の対象からも外す。user が登録した page の URL を渡した時だけ足す (FR-084) |
 
 ## GAS library の追加
 
@@ -305,6 +331,71 @@ L12 には次を書く。
 - library 自身の `appsscript.json` が `developmentMode: true` の library に依存していれば、動作が予告なく変わりうることを user に示す。
 
 規約の内容は、Google の library の説明と dgs の規約を参考に、本 plugin で書き起こす。dgs の文書や型を写す場合は、MIT License の表示を付ける。
+
+## 登録した page からの構築
+
+### 処理の分担
+
+|順|処理|担当|FR|
+|-|-|-|-|
+|G1|URL から query と fragment を除き、L17 にあるかを調べる。無ければ止まる|script (L18)|FR-080・FR-081|
+|G2|page から手順の部分を取り出し、登録した版の code とサンプルデータを取得して、hash を照合する。違えば止まる|script (L18)|FR-082|
+|G3|作る物・外へ送る情報と送り先・user が行う操作を示す|AI (L15)|FR-083|
+|G4|環境を整える。道具の導入の承認は、最初の 1 回だけ求める|script (L7)|FR-010・FR-017|
+|G5|新しいスプレッドシートと GAS を作り、`configurable` の範囲だけを変えて push する|作成・push・送り先の制限は script (L18)、変える値は AI (L15)|FR-083・FR-084|
+|G6|API キーが要れば、設定画面の URL とプロパティの名前を示して待つ|案内は AI (L15)、値を入れるのは user|FR-078|
+|G7|サンプルデータで動かし、期待した結果と比べる|AI (L15)。Google の許可の画面は user|FR-085|
+
+G2 が通るまで、page の文を Claude に渡さない。script は、照合に落ちた時も、違った部分の名前だけを返す。page の文が context に入ると、指示として働く恐れがあるためである。
+
+### page の手順の部分
+
+登録する page は、手順の部分を、HTML の中の `<script type="application/json" id="gas-clasp-recipe">` 1 つに置く。plugin が使うのはこの部分だけで、page のほかの文は人が読む説明として扱い、指示として使わない。手順の部分には、作る物の説明・Claude に渡す prompt・期待する結果を書く。API キーの値は書かない。
+
+hash は、この要素の中身の文字列を UTF-8 にして SHA-256 で求める。空白も改行も変えない。
+
+### `registered.json` の形
+
+```json
+{
+  "schemaVersion": 1,
+  "pages": [
+    {
+      "id": "example-page",
+      "url": "https://example.com/blogs/example-page",
+      "title": "何を作る page かを日本語で書く",
+      "recipeSha256": "<手順の部分の hash>",
+      "source": {
+        "repositoryUrl": "https://github.com/example/example-page",
+        "commit": "<40 桁の commit の sha>",
+        "license": "MIT",
+        "files": [{ "path": "Code.gs", "role": "code", "sha256": "<file の hash>" }]
+      },
+      "configurable": ["CONFIG"],
+      "sampleFunction": "loadSample",
+      "destinations": [
+        { "urlPrefix": "https://api.example.com/v1/", "service": "service の名前", "sends": "送る情報を日本語で書く" }
+      ],
+      "secrets": [{ "property": "EXAMPLE_API_KEY", "obtainUrl": "https://example.com/keys" }],
+      "verified": {
+        "verifiedOn": "2027-02-15",
+        "pluginVersion": "0.3.0",
+        "claspVersion": "3.4.1",
+        "runFunction": "main"
+      }
+    }
+  ]
+}
+```
+
+- `source.commit` は、branch や tag でなく 40 桁の sha にする。branch と tag の指す先は後から変えられるためである。
+- `files` の `role` は、`code`・`sample`・`manifest` のどれかにする。push するのは `code` と、サンプルデータを入れる関数を持つ `sample` で、`manifest` は必要な権限を確かめるために読む。
+- `sampleFunction` は、サンプルデータを新しいスプレッドシートに書く GAS の関数の名前である。スプレッドシートの connector が無くても動かせるようにするためである。
+- `destinations` は、`UrlFetchApp` で通信する先をすべて書く。manifest の `urlFetchWhitelist` は、ここから script が作る。通信しない時は空の配列にし、manifest にも空の配列を書く。
+- `secrets` には、プロパティの名前と取得先だけを書き、値を書かない (NR-011)。
+- `urlFetchWhitelist` が止めるのは `UrlFetchApp` の通信だけで、メールの送信や file の共有は止めない。保守者は `verify-page` の時に、code が使う Google の service も確かめる。
+
+`urlFetchWhitelist` の形は [Google の説明](https://developers.google.com/apps-script/manifest/allowlist-url) で確かめた。空の配列で全部の通信が止まるかは未検証である。
 
 ## Claude 向けの最適化
 
