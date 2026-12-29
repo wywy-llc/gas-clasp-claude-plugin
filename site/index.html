@@ -6,7 +6,7 @@
 <title>gas-clasp plugin の全体像</title>
 <meta name="description" content="gas-clasp plugin・GAS 図鑑・GAS Library Hub が、どう分担し、どうつながって、日本語の依頼から Google Apps Script (GAS) を作って動かすかを図で説明する。">
 <meta property="og:title" content="gas-clasp plugin の全体像">
-<meta property="og:description" content="plugin が作り、GAS 図鑑が動作を確かめた library だけを載せ、GAS Library Hub が使い方を伝える。3 つの分担とつながり方を図で説明する。">
+<meta property="og:description" content="plugin が作り、GAS 図鑑が動作を確かめたライブラリだけを載せ、GAS Library Hub が使い方を伝える。3 つの分担とつながり方を図で説明する。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232145b8'/%3E%3Cpath d='M8 17l6 6 11-14' fill='none' stroke='%23ffd23f' stroke-width='4.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -15,11 +15,11 @@
 
 <header class="band hero">
   <h1>Claude に日本語で頼んで、Google Apps Script (GAS) を作って動かす仕組み</h1>
-  <p class="lead">Google Apps Script (GAS) は、スプレッドシートの自動化や社内 Web サイトを作れる Google の実行環境である。<b class="p">gas-clasp plugin</b> を入れた Claude は、日本語の依頼か、作り方の page の URL を受け取り、あなたの GAS を作って、動いたことまで確かめる。<b class="h">GAS Library Hub</b> は、その頼み方を伝える。</p>
-  <p class="status"><strong>まだ使えない。</strong>2026-12-29 の時点では設計の段階で、plugin の code は無く、install もできない。この page は、これから作る物の構想を説明している。</p>
+  <p class="lead">Google Apps Script (GAS) は、スプレッドシートの自動化や社内 Web サイトを作れる Google の実行環境である。<b class="p">gas-clasp plugin</b> を入れた Claude は、日本語の依頼か、作り方を載せたページの URL を受け取ると、あなたの GAS を作り、実際に動くことを確かめる。<b class="h">GAS Library Hub</b> は、その頼み方を伝える。</p>
+  <p class="status"><strong>まだ使えない。</strong>2026-12-29 の時点では設計の段階で、plugin のコードはまだ無く、インストールもできない。このページは、これから作る物の構想を説明している。</p>
 
   <figure class="map">
-    <svg class="wide" viewBox="19 20 1093 542" role="img" aria-label="全体の図。あなたは plugin に、日本語の言葉か page の URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。GAS 図鑑 (tested-gas-libraries.json) は、動作を確かめた library だけを載せる一覧で、plugin ともサイトとも別の repo にある。GAS 図鑑の repo は plugin の道具で library を確かめ、plugin は release の時に GAS 図鑑を写して同梱し、GAS Library Hub は GAS 図鑑を読んで表示し、あなたに頼み方を伝える。">
+    <svg class="wide" viewBox="19 20 1093 542" role="img" aria-label="全体の図。あなたは plugin に、日本語の文かページの URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。GAS 図鑑 (tested-gas-libraries.json) は、動作を確かめたライブラリだけを載せる一覧で、plugin ともサイトとも別のリポジトリにある。GAS 図鑑のリポジトリは plugin の道具でライブラリを確かめ、plugin は公開する版に GAS 図鑑の写しを入れ、GAS Library Hub は GAS 図鑑を読んで表示し、あなたに頼み方を伝える。">
       <defs>
         <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181d"/></marker>
       </defs>
@@ -30,24 +30,24 @@
 
       <rect x="400" y="30" width="400" height="130" rx="10" fill="#bd3a17"/>
       <text x="600" y="76" class="t w" text-anchor="middle">GAS Library Hub</text>
-      <text x="600" y="106" class="m w" text-anchor="middle">使い方を伝えるサイトの repo</text>
-      <text x="600" y="134" class="s w" text-anchor="middle">始め方・頼み方・使える library の紹介</text>
+      <text x="600" y="106" class="m w" text-anchor="middle">使い方を伝えるサイトのリポジトリ</text>
+      <text x="600" y="134" class="s w" text-anchor="middle">始め方・頼み方・使えるライブラリの紹介</text>
 
       <rect x="400" y="215" width="400" height="107" rx="10" fill="#ffd23f"/>
       <text x="600" y="249" class="t" text-anchor="middle">GAS 図鑑</text>
-      <text x="600" y="277" class="m" text-anchor="middle">動作を確かめた library だけを載せる</text>
-      <text x="600" y="304" class="s" text-anchor="middle">人が承認した時だけ変わる、独立した repo</text>
+      <text x="600" y="277" class="m" text-anchor="middle">動作を確かめたライブラリだけを載せる</text>
+      <text x="600" y="304" class="s" text-anchor="middle">人が承認した時だけ更新する、独立したリポジトリ</text>
 
       <rect x="400" y="380" width="400" height="170" rx="10" fill="#2145b8"/>
       <text x="600" y="420" class="t w" text-anchor="middle">gas-clasp plugin</text>
-      <text x="600" y="447" class="m w" text-anchor="middle">Claude デスクトップに入れる plugin の repo</text>
+      <text x="600" y="447" class="m w" text-anchor="middle">Claude デスクトップに入れる plugin のリポジトリ</text>
       <g fill="#fff">
         <rect x="416" y="468" width="176" height="28" rx="5"/><rect x="608" y="468" width="176" height="28" rx="5"/>
         <rect x="416" y="506" width="176" height="28" rx="5"/><rect x="608" y="506" width="176" height="28" rx="5"/>
       </g>
       <g class="s p" text-anchor="middle">
-        <text x="504" y="487">環境を整える</text><text x="696" y="487">library を選んで足す</text>
-        <text x="504" y="525">code を書く</text><text x="696" y="525">動いたか確かめる</text>
+        <text x="504" y="487">環境を整える</text><text x="696" y="487">ライブラリを選んで追加</text>
+        <text x="504" y="525">コードを書く</text><text x="696" y="525">動いたか確かめる</text>
       </g>
 
       <rect x="930" y="380" width="180" height="170" rx="10" fill="#fff" stroke="#16181d" stroke-width="2"/>
@@ -66,12 +66,12 @@
         <text x="295" y="493" text-anchor="middle">確かめた結果を知らせる</text>
         <text x="875" y="453" text-anchor="middle">送って動かす</text>
         <text x="614" y="194">図鑑を読んで表示する</text>
-        <text x="528" y="356" text-anchor="end">確かめる道具になる</text>
-        <text x="672" y="356">写して同梱する</text>
+        <text x="528" y="356" text-anchor="end">動作の確認に使う</text>
+        <text x="672" y="356">図鑑の写しを入れる</text>
       </g>
     </svg>
 
-    <svg class="tall" viewBox="0 0 360 690" role="img" aria-label="全体の図。あなたは plugin に、日本語の言葉か page の URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。GAS 図鑑 (tested-gas-libraries.json) は、動作を確かめた library だけを載せる一覧で、plugin ともサイトとも別の repo にある。GAS 図鑑の repo は plugin の道具で library を確かめ、plugin は release の時に GAS 図鑑を写して同梱し、GAS Library Hub は GAS 図鑑を読んで表示し、あなたに頼み方を伝える。">
+    <svg class="tall" viewBox="0 0 360 690" role="img" aria-label="全体の図。あなたは plugin に、日本語の文かページの URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。GAS 図鑑 (tested-gas-libraries.json) は、動作を確かめたライブラリだけを載せる一覧で、plugin ともサイトとも別のリポジトリにある。GAS 図鑑のリポジトリは plugin の道具でライブラリを確かめ、plugin は公開する版に GAS 図鑑の写しを入れ、GAS Library Hub は GAS 図鑑を読んで表示し、あなたに頼み方を伝える。">
       <defs>
         <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181d"/></marker>
       </defs>
@@ -84,13 +84,13 @@
 
       <rect x="130" y="156" width="218" height="100" rx="8" fill="#ffd23f"/>
       <text x="239" y="188" class="m b" text-anchor="middle">GAS 図鑑</text>
-      <text x="239" y="213" class="s" text-anchor="middle">動作を確かめた library</text>
+      <text x="239" y="213" class="s" text-anchor="middle">動作を確かめたライブラリ</text>
       <text x="239" y="237" class="s" text-anchor="middle">だけを載せる</text>
 
       <rect x="130" y="310" width="218" height="204" rx="8" fill="#2145b8"/>
       <text x="239" y="344" class="t w" text-anchor="middle">gas-clasp plugin</text>
       <g fill="#fff"><rect x="144" y="362" width="190" height="28" rx="5"/><rect x="144" y="398" width="190" height="28" rx="5"/><rect x="144" y="434" width="190" height="28" rx="5"/><rect x="144" y="470" width="190" height="28" rx="5"/></g>
-      <g class="s p" text-anchor="middle"><text x="239" y="381">環境を整える</text><text x="239" y="417">library を選んで足す</text><text x="239" y="453">code を書く</text><text x="239" y="489">動いたか確かめる</text></g>
+      <g class="s p" text-anchor="middle"><text x="239" y="381">環境を整える</text><text x="239" y="417">ライブラリを選んで追加</text><text x="239" y="453">コードを書く</text><text x="239" y="489">動いたか確かめる</text></g>
 
       <rect x="130" y="602" width="218" height="82" rx="8" fill="#fff" stroke="#16181d" stroke-width="2"/>
       <text x="239" y="634" class="m b" text-anchor="middle">あなたの Google アカウント</text>
@@ -103,39 +103,39 @@
       <g class="s">
         <text x="95" y="42" text-anchor="middle">伝える</text><text x="95" y="370" text-anchor="middle">頼む</text><text x="91" y="450" text-anchor="middle">知らせる</text>
         <text x="230" y="134" text-anchor="end">読んで表示する</text>
-        <text x="192" y="288" text-anchor="end">確かめる</text><text x="287" y="288">同梱する</text>
+        <text x="192" y="288" text-anchor="end">確認に使う</text><text x="287" y="288">写して使う</text>
         <text x="248" y="576">送って動かす</text>
       </g>
     </svg>
-    <figcaption>頼み方は 2 つある。<a href="#url">作り方の page の URL を渡す</a>か、<a href="#flow">作りたい物を言葉で頼む</a>。GAS 図鑑 (tested-gas-libraries.json) は、動作を確かめた library だけを載せる一覧で、plugin と Hub のどちらからも独立している。plugin は release の時に写した GAS 図鑑を手元で読むので、GAS 図鑑の repo や Hub に接続できなくても library を選べる。</figcaption>
+    <figcaption>頼み方は 2 つある。<a href="#url">作り方を載せたページの URL を渡す</a>か、<a href="#flow">作りたい物を言葉で頼む</a>。GAS 図鑑 (tested-gas-libraries.json) は、動作を確かめたライブラリだけを載せる一覧で、plugin と Hub のどちらからも独立している。plugin には GAS 図鑑の写しが入っているので、GAS 図鑑のリポジトリや Hub に接続できなくても、ライブラリを選べる。</figcaption>
   </figure>
 </header>
 
 <main>
 <section class="band" id="roles">
-  <h2>plugin・GAS 図鑑・サイトを、3 つの repo に分ける</h2>
-  <p>npm が package の一覧・道具・Web サイトを分けているのと同じ考え方である。GAS 図鑑の内容・plugin の code・サイトの page は、それぞれの repo だけで直せる。「この library は動く」と言える根拠を持つのは GAS 図鑑の repo だけで、どの作者の library も同じ条件で確かめる。</p>
+  <h2>plugin・GAS 図鑑・サイトを、3 つのリポジトリに分ける</h2>
+  <p>npm がパッケージの一覧・道具・Web サイトを分けているのと同じ考え方である。GAS 図鑑の内容・plugin のコード・サイトのページは、それぞれのリポジトリ (コードや文書の保管場所) だけで直せる。「このライブラリは動く」と言える根拠を持つのは GAS 図鑑のリポジトリだけで、どの作者のライブラリも同じ条件で確かめる。</p>
   <div class="roles">
     <div class="role plugin">
       <h3>gas-clasp plugin</h3>
-      <p>作って、動かす</p>
+      <p>GAS を作って動かす</p>
       <ul>
-        <li>依頼に合う library を選んで足す</li>
-        <li>code を書き、実行と配備の結果を確かめる</li>
-        <li>GAS 図鑑に無い library は、確かめていないと示したうえで足す</li>
-        <li>release の時に、GAS 図鑑の決まった版を写して同梱する</li>
-        <li>持たない物: GAS 図鑑の正本と、確認や収集の仕組み</li>
+        <li>依頼に合うライブラリを選んで追加する</li>
+        <li>コードを書き、実行とデプロイの結果を確かめる</li>
+        <li>GAS 図鑑に無いライブラリは、動作を確かめていないと伝えたうえで追加する</li>
+        <li>公開する版ごとに、GAS 図鑑の決まった版の写しを入れる</li>
+        <li>ここに置かない物: GAS 図鑑の原本と、ライブラリを集めて確かめる仕組み</li>
       </ul>
     </div>
     <div class="role list">
       <h3>GAS 図鑑</h3>
-      <p>動作を確かめた library だけを載せる</p>
+      <p>動作を確かめたライブラリだけを載せる</p>
       <ul>
         <li>候補を集め、確かめる順番を決める</li>
-        <li>plugin と同じ道具で、library の動作を確かめる</li>
-        <li>人が承認した時だけ、GAS 図鑑を変える</li>
-        <li>まだ確かめていない候補は、別の file に分けて示す</li>
-        <li>持たない物: library の本体と、サイトの page</li>
+        <li>plugin と同じ道具で、ライブラリの動作を確かめる</li>
+        <li>人が承認した時だけ、GAS 図鑑を更新する</li>
+        <li>まだ確かめていない候補は、別のファイルに分けて示す</li>
+        <li>ここに置かない物: ライブラリの本体と、サイトのページ</li>
       </ul>
     </div>
     <div class="role hub">
@@ -145,33 +145,33 @@
         <li>plugin の入れ方と、最初の依頼文を説明する</li>
         <li>作る物ごとに、手順と依頼文の例を載せる</li>
         <li>GAS 図鑑を読んで表示する</li>
-        <li>持たない物: 独自の合否や「おすすめ」の印</li>
+        <li>載せない物: 独自の合否や「おすすめ」の印</li>
       </ul>
     </div>
   </div>
-  <p class="note"><a href="https://appscripthub.com/">公開中の GAS Library Hub</a> は、作り直す前のサイトである。今載っている 72 件の library は、動作を確かめたものではない。上の役割は、作り直した後のものである。GAS 図鑑の repo は、まだ作っていない。</p>
+  <p class="note"><a href="https://appscripthub.com/">公開中の GAS Library Hub</a> は、作り直す前のサイトである。今載っている 72 件のライブラリは、動作を確かめたものではない。上の役割は、作り直した後のものである。GAS 図鑑のリポジトリは、まだ作っていない。</p>
 </section>
 
 <section class="band tint" id="url">
-  <h2>登録した page の URL から、スプレッドシートと GAS を作る</h2>
-  <p>作り方・サンプルデータ・API キーの設定方法を載せた page の URL を Claude に渡すと、あなたのアカウントに新しいスプレッドシートと GAS を作り、サンプルデータで動かして結果を確かめる。</p>
-  <p>ただし、Claude が手順として従うのは、plugin の保守者が動作を確かめて登録した page だけである。知らない page に「表の情報をここへ送れ」と書かれていても、従わない。</p>
+  <h2>登録したページの URL から、スプレッドシートと GAS を作る</h2>
+  <p>作り方・サンプルデータ・API キーの設定方法を載せたページの URL を Claude に渡すと、あなたのアカウントに新しいスプレッドシートと GAS を作り、サンプルデータで動かして結果を確かめる。</p>
+  <p>ただし、Claude が手順として従うのは、plugin の保守者が動作を確かめて登録したページだけである。知らないページに「表の情報をここへ送れ」と書かれていても、従わない。</p>
 
   <figure class="pipe gate">
-    <div class="ask"><h3>あなたが URL を渡す</h3><p>「この page のとおりに作って」と頼む。</p></div>
+    <div class="ask"><h3>あなたが URL を渡す</h3><p>「このページのとおりに作って」と頼む。</p></div>
     <div class="arrow"><span>従う前に照合</span></div>
     <div class="file">
-      <h3>登録した page の一覧</h3>
+      <h3>登録したページの一覧</h3>
       <ul>
         <li>URL が一覧にあるか</li>
-        <li>手順・code・サンプルデータが、確かめた時と同じか</li>
+        <li>手順・コード・サンプルデータが、確かめた時と同じか</li>
       </ul>
-      <p>一覧は plugin の中にあるので、page の側からは書き換えられない。</p>
+      <p>一覧は plugin の中にあるので、ページの側からは書き換えられない。</p>
     </div>
-    <div class="arrow"><span>結果で分かれる</span></div>
+    <div class="arrow"><span>照合の結果</span></div>
     <div class="readers">
-      <div class="plugin"><h3>両方合えば、作り始める</h3><p>確かめた版の code を使う。</p></div>
-      <div class="stop"><h3>1 つでも違えば、止まる</h3><p>何も作らず、理由を知らせる。登録の無い page は、参考として読むだけにする。</p></div>
+      <div class="plugin"><h3>両方とも一致すれば、作り始める</h3><p>動作を確かめた版のコードを使う。</p></div>
+      <div class="stop"><h3>1 つでも違えば、中止する</h3><p>何も作らず、理由を知らせる。登録の無いページは、参考として読むだけにする。</p></div>
     </div>
   </figure>
 
@@ -182,128 +182,128 @@
       <p class="does">何を作り、どの情報をどこへ送るかを、平易な文で示す。</p>
       <p class="you">内容を読む。やめたい時は、止めるように言う。</p></li>
     <li><h3>環境を整える</h3>
-      <p class="does">足りない道具をまとめて示し、承認の後は Claude が用意する。clasp などの道具を、あなたが操作する必要は無い。</p>
-      <p class="you">初回だけ、道具の導入を 1 回承認し、OAuth client の作成・login・Apps Script API の有効化をする。</p></li>
+      <p class="does">足りない道具をまとめて示し、承認を受けてから Claude が用意する。clasp などの道具を、あなたが操作する必要は無い。</p>
+      <p class="you">初回だけ、道具の導入を 1 回承認し、OAuth クライアントの作成・ログイン・Apps Script API の有効化をする。</p></li>
     <li><h3>表と GAS を作る</h3>
-      <p class="does">新しいスプレッドシートと GAS を作り、code を送る。今ある表や GAS には書き込まない。</p>
+      <p class="does">新しいスプレッドシートと GAS を作り、GAS にコードを送る。今ある表や GAS には書き込まない。</p>
       <p class="you none">操作は要らない。</p></li>
     <li><h3>API キーを入れる</h3>
       <p class="does">キーが要る時だけ、その GAS の設定画面の URL と、入れる項目の名前を案内する。</p>
-      <p class="you">キーを取得し、開いた画面のスクリプト プロパティに自分で入れる。chat には貼らない。</p></li>
+      <p class="you">キーを取得し、開いた画面のスクリプト プロパティに自分で入れる。チャットには貼らない。</p></li>
     <li><h3>サンプルで動かす</h3>
-      <p class="does">サンプルデータで動かし、page に書かれた結果と比べて報告する。</p>
+      <p class="does">サンプルデータで動かし、ページに書かれた結果と比べて報告する。</p>
       <p class="you">Google の許可の画面を操作し、結果を見る。</p></li>
   </ol>
-  <p class="note">たとえば「問い合わせの表を要約して通知する GAS の作り方」のような page である。どの作者の page も同じ条件で登録する。まだどの page も登録していない。</p>
+  <p class="note">たとえば「問い合わせの表を要約して通知する GAS の作り方」のようなページである。どの作者のページも同じ条件で登録する。まだどのページも登録していない。</p>
 </section>
 
 <section class="band" id="flow">
   <h2>言葉で頼んでから、GAS が動くまで</h2>
-  <p>合う page が無くても、作りたい物を言葉で頼める。たとえば「毎朝、売上の表を集計してメールしたい」と頼むと、次の順に進む。code を書くのも直すのも plugin を入れた Claude で、あなたは質問に答え、内容を承認する。</p>
+  <p>合うページが無くても、作りたい物を言葉で頼める。たとえば「毎朝、売上の表を集計してメールしたい」と頼むと、次の順に進む。コードを書くのも直すのも plugin を入れた Claude で、あなたは質問に答え、内容を承認する。</p>
   <ol class="flow">
     <li class="head" aria-hidden="true"><span></span><span>plugin を入れた Claude</span><span>あなた</span></li>
     <li><h3>環境を整える</h3>
-      <p class="does">必要な道具・login・設定を 6 段階に分けて調べ、足りない所だけを整える。</p>
+      <p class="does">必要な道具・ログイン・設定を 6 段階で確認し、足りないものだけを準備する。</p>
       <p class="you">初回だけ、URL を渡す時と同じ 4 つの操作をする。済んでいれば要らない。</p></li>
     <li><h3>作る物を決める</h3>
-      <p class="does">依頼から決まらないことだけを尋ね、作る物を短い文で示す。</p>
+      <p class="does">依頼だけでは決まらないことに限って尋ね、作る物を短い文で示す。</p>
       <p class="you">「どの表か」「誰に送るか」などに答える。</p></li>
-    <li><h3>library を選ぶ</h3>
-      <p class="does">GAS の標準の機能で足りるかを先に考え、要る時は GAS 図鑑から選ぶ。</p>
-      <p class="you none">操作は要らない。標準の機能でも GAS 図鑑の library でも作れない時だけ、使いたい library があるかを尋ねられる。</p></li>
-    <li><h3>code を書いて送る</h3>
-      <p class="does">code を書き、検査が通ってから、あなたの GAS の project に送る (push)。</p>
+    <li><h3>ライブラリを選ぶ</h3>
+      <p class="does">GAS の標準の機能で足りるかを先に考え、足りない時は GAS 図鑑から選ぶ。</p>
+      <p class="you none">操作は要らない。標準の機能でも GAS 図鑑のライブラリでも作れない時だけ、使いたいライブラリがあるかを尋ねられる。</p></li>
+    <li><h3>コードを書いて送る</h3>
+      <p class="does">コードを書き、検査に通ったら、あなたの GAS のプロジェクトに送る (push)。</p>
       <p class="you none">操作は要らない。</p></li>
     <li><h3>動かして確かめる</h3>
-      <p class="does">表の自動化は 1 回実行して表の変化を見る。Web サイトは配備して画面を開き、主な操作を試す。失敗したら原因を直してやり直す。</p>
+      <p class="does">表の自動化は 1 回実行して表の変化を見る。Web サイトはデプロイして画面を開き、主な操作を試す。失敗したら原因を直してやり直す。</p>
       <p class="you">試験用の表を指定し、Google の許可の画面を操作する。API キーが要る時は、案内された設定画面に自分で入れる。Web サイトでは、誰が開けるかを承認する。</p></li>
     <li><h3>結果を知らせる</h3>
-      <p class="does">画面か実行 log で結果を見た時だけ「動いた」と報告し、使い方と直したい時の頼み方を示す。</p>
+      <p class="does">画面か実行ログで結果を確かめた時だけ「動いた」と報告し、使い方と直したい時の頼み方を示す。</p>
       <p class="you">結果を見て、直したい所を頼む。</p></li>
   </ol>
 </section>
 
 <section class="band tint" id="verified">
-  <h2>「使える library」は、実際に動かした物だけ</h2>
-  <p>library は、ほかの人が作った GAS の部品である。公開されているだけでは、今も動くとは限らない。そこで、利用者と同じ手順で 1 件ずつ動かして確かめ、証拠を読んだ保守者が承認した物だけを GAS 図鑑に載せる。</p>
+  <h2>「使えるライブラリ」は、実際に動かした物だけ</h2>
+  <p>ライブラリは、ほかの人が作った GAS の部品である。公開されているだけでは、今も動くとは限らない。そこで、利用者と同じ手順で 1 件ずつ動かして確かめ、確認の記録を読んだ保守者が承認した物だけを GAS 図鑑に載せる。</p>
 
   <figure class="pipe">
     <div class="checks">
       <h3>plugin と同じ道具で確かめる</h3>
       <ol>
-        <li><b>足せる</b>library の ID (scriptId) で追加でき、版が 1 つに決まる</li>
-        <li><b>送れる</b>検査と push が通る</li>
-        <li><b>動く</b>library の関数を実行し、資料どおりの値が出る</li>
-        <li><b>証拠が残る</b>版・確認日・実行した関数などを記録する</li>
+        <li><b>追加できる</b>ライブラリのスクリプト ID で追加でき、使う版の番号が 1 つに決まる</li>
+        <li><b>送れる</b>コードの検査と、GAS への送信が成功する</li>
+        <li><b>動く</b>ライブラリの関数を実行し、資料どおりの値が出る</li>
+        <li><b>記録が残る</b>版・確認日・実行した関数などを書き残す</li>
       </ol>
     </div>
     <div class="arrow"><span>すべて通り、承認された物だけ</span></div>
     <div class="file">
       <h3>tested-gas-libraries.json</h3>
-      <p>GAS 図鑑の本体。plugin ともサイトとも別の repo に置く。</p>
-      <p>確認日から <strong>180 日</strong>を過ぎた library は、確かめ直すまで「使える」と扱わない。</p>
+      <p>GAS 図鑑の本体。plugin ともサイトとも別のリポジトリに置く。</p>
+      <p>確認日から <strong>180 日</strong>を過ぎたライブラリは、確かめ直すまで「使える」と扱わない。</p>
     </div>
     <div class="arrow"><span>同じ図鑑を読む</span></div>
     <div class="readers">
-      <div class="plugin"><h3>plugin</h3><p>release の時に写して同梱し、依頼に合う library を手元で選ぶ。</p></div>
-      <div class="hub"><h3>GAS Library Hub</h3><p>GAS 図鑑を読んで、使える library を紹介する。</p></div>
+      <div class="plugin"><h3>plugin</h3><p>公開する版に GAS 図鑑の写しを入れ、依頼に合うライブラリをその写しから選ぶ。</p></div>
+      <div class="hub"><h3>GAS Library Hub</h3><p>GAS 図鑑を読んで、使えるライブラリを紹介する。</p></div>
     </div>
-    <figcaption>Claude が選ぶ library と、Hub が紹介する library は、同じ GAS 図鑑から決まる。確かめるのは簡単な実行までで、library のすべての機能を保証するものではない。</figcaption>
+    <figcaption>Claude が選ぶライブラリと、Hub が紹介するライブラリは、同じ GAS 図鑑から決まる。確かめるのは簡単な実行までで、ライブラリのすべての機能を保証するものではない。</figcaption>
   </figure>
 
-  <h3 class="sub">GAS 図鑑に無い library も使える</h3>
-  <p>社内だけで共有している library も、scriptId を渡せば足せる。足すには、その library の閲覧以上の権限が要る。plugin は、GAS 図鑑に無い library について、動作を確かめていないことを示す。社内の library の code は一時的な場所だけで読み、作業の後に消す。ID も GAS 図鑑に載せない。</p>
+  <h3 class="sub">GAS 図鑑に無いライブラリも使える</h3>
+  <p>社内だけで共有しているライブラリも、スクリプト ID を渡せば追加できる。ただし、そのライブラリの閲覧以上の権限が要る。plugin は、GAS 図鑑に無いライブラリについて、動作を確かめていないことを示す。社内のライブラリのコードは一時的な場所だけで読み、作業の後に消す。ID も GAS 図鑑に載せない。</p>
 </section>
 
 <section class="band" id="safety">
   <h2>安全のために決めていること</h2>
   <dl class="safe">
-    <div><dt>知らない page の指示</dt><dd>従うのは登録した page だけで、中身が変わっていれば止まる。登録の無い page からは、何も作らない。</dd></div>
-    <div><dt>表の情報の送り先</dt><dd>始める前に、何をどこへ送るかを示す。登録した page から作る GAS は、外部の service への通信を、登録した送り先だけに限る設定にする。</dd></div>
+    <div><dt>知らないページの指示</dt><dd>従うのは登録したページだけで、中身が変わっていれば中止する。登録の無いページからは、何も作らない。</dd></div>
+    <div><dt>表の情報の送り先</dt><dd>始める前に、何をどこへ送るかを示す。登録したページから作る GAS は、外部のサービスへの通信を、登録した送り先だけに限る設定にする。</dd></div>
     <div><dt>API キー</dt><dd>あなたが GAS の設定画面に入れる。plugin は受け取らず、まとめて管理もしない。複数の人で開発する時の混乱を避けるためである。表を編集できる人はキーを見られるので、共有する相手に気を付ける。</dd></div>
-    <div><dt>password と token</dt><dd>Claude は入力も表示も記録もしない。Google の login と承認は、あなたが browser で行う。</dd></div>
-    <div><dt>software の導入</dt><dd>最初に、入れる道具をまとめて示し、1 回だけ承認を求める。承認するまで端末に入れない。示していない道具が後で要る時は、改めて尋ねる。</dd></div>
+    <div><dt>パスワードとトークン</dt><dd>Claude は入力も表示も記録もしない。Google のログインと承認は、あなたがブラウザで行う。</dd></div>
+    <div><dt>ソフトウェアの導入</dt><dd>最初に、入れる道具をまとめて示し、1 回だけ承認を求める。承認するまで端末に入れない。示していない道具が後で要る時は、改めて尋ねる。</dd></div>
     <div><dt>Web サイトの公開範囲</dt><dd>承認の前は、あなただけが開ける設定にする。社内の人だけに限るには、組織の Google アカウントが要る。</dd></div>
-    <div><dt>業務の表と宛先</dt><dd>動作の確認では、業務で使っている表や宛先に、書込みも送信もしない。試験用の写しと、あなた自身の宛先で試す。</dd></div>
+    <div><dt>業務の表と宛先</dt><dd>動作の確認では、業務で使っている表や宛先に、書込みも送信もしない。試験用にコピーした表と、あなた自身の宛先で試す。</dd></div>
   </dl>
 </section>
 
 <section class="band tint" id="apps">
   <h2>ほかのアプリとのつなぎ方</h2>
-  <p>Claude からアプリの data を読み書きしたい時は、アプリごとに決めた経路で、あなた本人の権限でつなぐ。使えるようになる時期は、下の「できあがる順番」の Phase 4 である。GAS library を足す経路だけは、Phase 2 から使える。</p>
+  <p>Claude からアプリのデータを読み書きしたい時は、アプリごとに決めた方法を使い、あなた本人の権限でつなぐ。使えるようになる時期は、下の「できあがる順番」の Phase 4 である。GAS ライブラリを追加する方法だけは、Phase 2 から使える。</p>
   <table>
     <thead><tr><th>アプリ</th><th>つなぎ方</th></tr></thead>
     <tbody>
-      <tr><td>Google スプレッドシート・Slack・Notion など</td><td>Claude の公式 connector を有効にして login する</td></tr>
-      <tr><td>Google Chat・Google Tasks・Google の連絡先</td><td>使いたい人だけが、Google 公式の CLI (gwscli) を入れる</td></tr>
-      <tr><td>マネーフォワード クラウド請求書</td><td>GAS library を project に足す。確かめて GAS 図鑑に載るまでは、動作を確かめていないと示す</td></tr>
+      <tr><td>Google スプレッドシート・Slack・Notion など</td><td>Claude の公式コネクタを有効にしてログインする</td></tr>
+      <tr><td>Google Chat・Google Tasks・Google の連絡先</td><td>使いたい人だけが、Google 公式のコマンドラインツール (gwscli) を入れる</td></tr>
+      <tr><td>マネーフォワード クラウド請求書</td><td>GAS ライブラリをプロジェクトに追加する。GAS 図鑑に載るまでは、動作を確かめていないと伝える</td></tr>
     </tbody>
   </table>
 </section>
 
 <section class="band" id="phases">
   <h2>できあがる順番</h2>
-  <p>library を足す道具が plugin にできてから、その道具で library を確かめて GAS 図鑑を作る。plugin の Phase 1 は、GAS の開発道具 clasp に付属する login 用の client が無効になる 2027-03-01 より前に終える計画である。</p>
+  <p>ライブラリを追加する道具が plugin にできてから、その道具でライブラリを確かめて GAS 図鑑を作る。plugin の Phase 1 は、GAS の開発道具 clasp に付属するログイン用のクライアントが無効になる 2027-03-01 より前に終える計画である。</p>
   <div class="road">
     <h3 class="lane plugin">gas-clasp plugin</h3>
-    <div class="st plugin c1"><b>Phase 1</b><p>macOS で plugin を install し、環境を整えられる。</p></div>
-    <div class="st plugin c2"><b>Phase 2</b><p>library を足せる。GAS 図鑑を同梱する。</p></div>
-    <div class="st plugin c3"><b>Phase 3</b><p>日本語の依頼から、表の自動化と社内 Web サイトが動く。登録した page の URL からも作れる。</p></div>
+    <div class="st plugin c1"><b>Phase 1</b><p>macOS で plugin をインストールし、環境を整えられる。</p></div>
+    <div class="st plugin c2"><b>Phase 2</b><p>ライブラリを追加できる。GAS 図鑑の写しを入れる。</p></div>
+    <div class="st plugin c3"><b>Phase 3</b><p>日本語の依頼から、表の自動化と社内 Web サイトが動く。登録したページの URL からも作れる。</p></div>
     <div class="st plugin c4"><b>Phase 4</b><p>Windows と、ほかのアプリへの接続に対応する。</p></div>
     <h3 class="lane list">GAS 図鑑</h3>
-    <div class="st list c2"><b>Phase 2 の途中</b><p>library を足す道具の release の後に repo を作り、最初の library を確かめて載せる。</p></div>
-    <div class="st list c3"><b>その後</b><p>期限と新しい版に合わせて、確かめ直しを続ける。</p></div>
+    <div class="st list c2"><b>Phase 2 の途中</b><p>ライブラリを追加する道具を公開した後にリポジトリを作り、最初のライブラリを確かめて載せる。</p></div>
+    <div class="st list c3"><b>その後</b><p>確認の期限が来た時と、新しい版が出た時に、動作を確かめ直す。</p></div>
   </div>
-  <p class="note">すでに clasp で GAS を開発している人には、login の移行・library の追加・型の用意だけに対応する計画である。今ある project の道具と build の設定は変えない。</p>
+  <p class="note">すでに clasp で GAS を開発している人には、ログインの移行・ライブラリの追加・型定義の用意だけに対応する計画である。今あるプロジェクトの道具とビルドの設定は変えない。</p>
 </section>
 
 <section class="band tint" id="docs">
   <h2>くわしい設計</h2>
-  <p>この page は次の文書の要約である。食い違う時は文書が正しい。</p>
+  <p>このページは次の文書の要約である。食い違う時は文書が正しい。</p>
   <ul class="docs">
     <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/requirements/feature-gas-clasp-plugin/features/plugin-spec.md">plugin の要件</a><span>利用者・できること・してはならないこと・道具の承認 (DR-013)・API キー (DR-014)・Phase</span></li>
-    <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/design/toolchain.md">toolchain の構成</a><span>3 つの repo の分担 (DR-018)・「使える」の基準 (DR-011)・GAS 図鑑の更新 (DR-016)・登録した page (DR-012) の正本</span></li>
-    <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/design/mcp-connections.md">アプリへの接続の設計</a><span>アプリごとの経路と、確かめる library を選ぶ条件</span></li>
+    <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/design/toolchain.md">開発に使う道具の構成</a><span>3 つのリポジトリの分担 (DR-018)・「使える」の基準 (DR-011)・GAS 図鑑の更新 (DR-016)・登録したページ (DR-012)</span></li>
+    <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/design/mcp-connections.md">アプリへの接続の設計</a><span>アプリごとのつなぎ方と、確かめるライブラリを選ぶ条件</span></li>
   </ul>
 </section>
 </main>
