@@ -1,0 +1,51 @@
+#!/bin/sh
+# plugin の script の入口。Bun を探し、無ければ承認を得た時だけ入れて、src/cli.ts を動かす。
+# 使い方: sh bootstrap.sh <doctor|workspace|library|page> [引数...]
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+migration='https://github.com/wywy-llc/gas-clasp-claude-plugin#login-の移行'
+
+if [ "$(uname -s)" != Darwin ]; then
+  echo "この版の gas-clasp は macOS だけに対応している。この端末は何も変えていない。"
+  echo "clasp の login を自分の OAuth client に移す手順: $migration"
+  exit 1
+fi
+
+find_bun() {
+  for candidate in "$(command -v bun 2>/dev/null || true)" \
+    "${GAS_CLASP_BREW_BIN:-/opt/homebrew/bin}/bun" /usr/local/bin/bun "$HOME/.bun/bin/bun"; do
+    if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+if ! bun=$(find_bun); then
+  approved=no
+  for argument in "$@"; do
+    [ "$argument" = --approve-tools ] && approved=yes
+  done
+  if [ "$approved" = no ]; then
+    echo "fail Bun: 入っていない。次に: 下の文を本人に示し、承認されたら --approve-tools を付けて同じ command を打つ"
+    for stage in clasp login "Apps Script API" project build; do
+      echo "skip $stage: Bun を入れてから検査する"
+    done
+    echo
+    cat "$root/bin/consent.txt"
+    exit 1
+  fi
+  if command -v brew >/dev/null 2>&1; then
+    brew install oven-sh/bun/bun
+  else
+    curl -fsSL https://bun.com/install | bash
+  fi
+  if ! bun=$(find_bun); then
+    echo "fail Bun: 入れられなかった。次に: https://bun.com/docs/installation の手順で入れてから、もう一度打つ"
+    exit 1
+  fi
+fi
+
+exec "$bun" "$root/src/cli.ts" "$@"

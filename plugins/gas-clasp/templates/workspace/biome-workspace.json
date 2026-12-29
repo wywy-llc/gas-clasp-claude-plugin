@@ -1,0 +1,15 @@
+{
+  "files": {
+    "includes": [
+      "apps/*/src/**/*.ts",
+      "shared/**/*.ts",
+      "!**/node_modules",
+      "!**/dist"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  }
+}

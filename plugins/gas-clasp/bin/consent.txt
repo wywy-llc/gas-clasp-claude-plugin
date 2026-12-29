@@ -1,0 +1,14 @@
+GAS を作って動かすために、次の道具をこの Mac に入れる。
+- Bun (1.5.0 以上): ほかの道具と TypeScript の code を動かす。置き場所: Homebrew があれば Homebrew の中、無ければ ~/.bun。古い Bun があれば新しくする。
+- clasp (3.4.1): 書いた code を Google Apps Script に送る、Google 製の道具。置き場所: 作業 folder の中。
+- Biome: code の書き間違いを見つける。置き場所: 作業 folder の中。
+- TypeScript: code の型の誤りを、送る前に見つける。置き場所: 作業 folder の中。
+- 型の定義 (@types/google-apps-script・@types/bun): Google の機能の名前と使い方を、検査に教える。置き場所: 作業 folder の中。
+
+この後、本人にしてもらう操作は次の 4 つである。
+1. この画面で、道具を入れることを承認する。
+2. Google Cloud の画面で、自分専用の OAuth client (login に使う識別情報) を作り、Apps Script API と Google Drive API を有効にする。
+3. 開いた画面で Google に login し、許可する。
+4. Google Apps Script の設定画面で「Google Apps Script API」をオンにする。
+
+承認すると、上の道具だけを入れ、今後の版の更新も尋ねずに行う。断ると、何も入れない。

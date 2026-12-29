@@ -1,0 +1,19 @@
+{
+  "name": "gas-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "shared/*"
+  ],
+  "scripts": {
+    "check": "bun run --filter './apps/*' check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@google/clasp": "3.4.1",
+    "@types/bun": "1.5.0",
+    "@types/google-apps-script": "2.0.19",
+    "typescript": "7.1.2"
+  }
+}

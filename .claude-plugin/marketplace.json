@@ -1,0 +1,17 @@
+{
+  "name": "wywy-gas",
+  "owner": {
+    "name": "wywy LLC",
+    "url": "https://wywy.jp"
+  },
+  "metadata": {
+    "description": "Google Apps Script を Claude で作るための plugin"
+  },
+  "plugins": [
+    {
+      "name": "gas-clasp",
+      "source": "./plugins/gas-clasp",
+      "description": "GAS の環境構築・library の追加・スプレッドシートの自動化と社内 Web サイトの作成"
+    }
+  ]
+}
