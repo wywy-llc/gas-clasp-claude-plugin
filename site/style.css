@@ -1,4 +1,4 @@
-/* 色は役割を表す: 青 = plugin、赤 = GAS Library Hub、黄 = GAS ライブラリ一覧、黒 = 利用者 */
+/* 色は役割を表す: 青 = plugin、赤 = GAS Library Hub、黄 = 共有 GAS ライブラリ、黒 = 利用者 */
 :root {
   color-scheme: light;
   --ink: #16181d;
@@ -79,7 +79,7 @@ figcaption { max-width: 46em; margin-top: 18px; color: var(--sub); font-size: 15
 .you { background: #fff; border: 2px solid var(--ink); }
 .you.none { border: 1px dashed #8b91a0; color: var(--sub); }
 
-/* GAS ライブラリ一覧 */
+/* 共有 GAS ライブラリ */
 .pipe { display: grid; grid-template-columns: 1.35fr 104px 1fr 104px 1.1fr; align-items: center; margin-top: 30px; }
 .pipe figcaption { grid-column: 1 / -1; }
 .checks { border: 2px solid var(--ink); border-radius: 10px; padding: 20px 22px; }
