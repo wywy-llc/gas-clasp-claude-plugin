@@ -24,4 +24,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - if: github.event_name == 'pull_request'
-        run: bun scripts/check-versions.ts --base "origin/${{ github.base_ref }}"
+        run: |
+          bun scripts/check-versions.ts --base "origin/${{ github.base_ref }}"
+          bun scripts/check-data.ts --base "origin/${{ github.base_ref }}"

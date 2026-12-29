@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "biome ci . && tsc --noEmit && bun run check:data && bun test",
-    "check:data": "bun scripts/check-versions.ts",
+    "check:data": "bun scripts/check-versions.ts && bun scripts/check-data.ts",
     "format": "biome check --write ."
   },
   "devDependencies": {
