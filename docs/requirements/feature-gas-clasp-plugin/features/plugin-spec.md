@@ -46,7 +46,7 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 - Apps Script API の有効化は、user が https://script.google.com/home/usersettings で toggle を押して行う。
 - GAS library を project に追加するには、その library の script に対する閲覧以上の権限が要る ([Google の説明](https://developers.google.com/apps-script/guides/libraries))。
 - AI が型を作るには library の source が要る。source は `clasp clone-script` で読み、読めない時は user が source か仕様を渡す。
-- 本 plugin の repo は、2026-12-29 の時点で private である。repo を読めない人は marketplace から install できず、サイトの build も一覧を読めない。サイトの読者に配る前に、repo を公開する必要がある。
+- 本 plugin の repo は、2026-12-29 に public にした。private に戻すと、repo を読めない人は marketplace から install できず、サイトの build も一覧を読めない。
 
 ## Scope
 
@@ -448,7 +448,6 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 
 ## Open Questions
 
-- 本 plugin の repo を公開する時期。サイトの読者が install する前と、サイトの公開の切替えの前に要る — Owner: repo の持ち主
 - 画面の `google.script.run` が呼ぶ関数を、build の stub で top-level に出せるか (Web 用の雛形の配備で確かめる) — Owner: [TBD:plugin作者]
 - 確認の期限の 180 日と、簡単な実行で見る範囲が実態に合うか (最初の 10 件の確かめ直しで落ちた件数から見直す) — Owner: [TBD:plugin作者]
 - personal mode の OAuth client で `clasp login --creds` と `clasp push` が成功するか — Owner: [TBD:plugin作者]
