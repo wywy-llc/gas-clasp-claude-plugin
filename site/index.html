@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>gas-clasp plugin の全体像</title>
-<meta name="description" content="gas-clasp plugin と GAS Library Hub が、どう分担し、どうつながって、日本語の依頼を GAS が動く所まで届けるかを図で説明する。">
+<meta name="description" content="gas-clasp plugin・library の一覧・GAS Library Hub が、どう分担し、どうつながって、日本語の依頼を GAS が動く所まで届けるかを図で説明する。">
 <meta property="og:title" content="gas-clasp plugin の全体像">
-<meta property="og:description" content="plugin が library の動作を確かめ、GAS Library Hub が使い方を伝える。2 つの分担とつながり方を図で説明する。">
+<meta property="og:description" content="plugin が作り、library の一覧が動作の証拠を持ち、GAS Library Hub が使い方を伝える。3 つの分担とつながり方を図で説明する。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232145b8'/%3E%3Cpath d='M8 17l6 6 11-14' fill='none' stroke='%23ffd23f' stroke-width='4.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -19,13 +19,10 @@
   <p class="status"><strong>まだ使えない。</strong>2026-12-29 の時点では設計の段階で、plugin の code は無く、install もできない。この page は、これから作る物の構想を説明している。</p>
 
   <figure class="map">
-    <svg class="wide" viewBox="19 20 1093 572" role="img" aria-label="全体の図。あなたは plugin に、日本語の言葉か page の URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。plugin は確認済みの library の一覧 verified.json を持ち、GAS Library Hub はその一覧を読んで page を作り、あなたに頼み方を伝える。">
+    <svg class="wide" viewBox="19 20 1093 542" role="img" aria-label="全体の図。あなたは plugin に、日本語の言葉か page の URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。確認済みの library の一覧は、plugin ともサイトとも別の repo にある。一覧の repo は plugin の道具で library を確かめ、plugin は release の時に一覧を写して同梱し、GAS Library Hub は一覧を読んで表示し、あなたに頼み方を伝える。">
       <defs>
         <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181d"/></marker>
       </defs>
-      <rect x="380" y="205" width="440" height="380" rx="14" fill="#eef2ff" stroke="#2145b8" stroke-width="1.5" stroke-dasharray="6 5"/>
-      <text x="600" y="573" class="s p" text-anchor="middle">plugin の repo (gas-clasp-claude-plugin)</text>
-
       <rect x="20" y="30" width="170" height="520" rx="10" fill="#16181d"/>
       <text x="105" y="275" class="t w" text-anchor="middle">あなた</text>
       <text x="105" y="306" class="s w" text-anchor="middle">GAS を知らなくても</text>
@@ -33,16 +30,17 @@
 
       <rect x="400" y="30" width="400" height="130" rx="10" fill="#bd3a17"/>
       <text x="600" y="76" class="t w" text-anchor="middle">GAS Library Hub</text>
-      <text x="600" y="106" class="m w" text-anchor="middle">使い方を伝えるサイト</text>
+      <text x="600" y="106" class="m w" text-anchor="middle">使い方を伝えるサイトの repo</text>
       <text x="600" y="134" class="s w" text-anchor="middle">始め方・頼み方・使える library の紹介</text>
 
-      <rect x="470" y="230" width="260" height="85" rx="10" fill="#ffd23f"/>
-      <text x="600" y="265" class="m b" text-anchor="middle">確認済みの library の一覧</text>
-      <text x="600" y="292" class="s" text-anchor="middle">verified.json</text>
+      <rect x="400" y="215" width="400" height="107" rx="10" fill="#ffd23f"/>
+      <text x="600" y="249" class="t" text-anchor="middle">確認済みの library の一覧</text>
+      <text x="600" y="277" class="m" text-anchor="middle">動作の証拠を持つ、一覧だけの repo</text>
+      <text x="600" y="304" class="s" text-anchor="middle">動かして確かめ、人が承認した物だけを載せる</text>
 
       <rect x="400" y="380" width="400" height="170" rx="10" fill="#2145b8"/>
       <text x="600" y="420" class="t w" text-anchor="middle">gas-clasp plugin</text>
-      <text x="600" y="447" class="m w" text-anchor="middle">Claude デスクトップに入れて使う</text>
+      <text x="600" y="447" class="m w" text-anchor="middle">Claude デスクトップに入れる plugin の repo</text>
       <g fill="#fff">
         <rect x="416" y="468" width="176" height="28" rx="5"/><rect x="608" y="468" width="176" height="28" rx="5"/>
         <rect x="416" y="506" width="176" height="28" rx="5"/><rect x="608" y="506" width="176" height="28" rx="5"/>
@@ -60,26 +58,23 @@
 
       <g stroke="#16181d" stroke-width="2.2" fill="none" marker-end="url(#a)">
         <path d="M400 95H194"/><path d="M190 430H396"/><path d="M400 505H194"/><path d="M800 465H926"/>
-        <path d="M600 230V164"/><path d="M540 380V319"/><path d="M660 315V376"/>
+        <path d="M600 215V164"/><path d="M540 380V326"/><path d="M660 322V376"/>
       </g>
       <g class="s">
         <text x="295" y="83" text-anchor="middle">始め方と頼み方を伝える</text>
         <text x="295" y="418" text-anchor="middle">言葉か URL で頼む</text>
         <text x="295" y="493" text-anchor="middle">確かめた結果を知らせる</text>
         <text x="875" y="453" text-anchor="middle">送って動かす</text>
-        <text x="614" y="190">一覧を読んで page を作る</text>
-        <text x="528" y="353" text-anchor="end">確かめて載せる</text>
-        <text x="672" y="353">手元で読んで選ぶ</text>
+        <text x="614" y="194">一覧を読んで表示する</text>
+        <text x="528" y="356" text-anchor="end">確かめる道具になる</text>
+        <text x="672" y="356">写して同梱する</text>
       </g>
     </svg>
 
-    <svg class="tall" viewBox="0 0 360 690" role="img" aria-label="全体の図。あなたは plugin に、日本語の言葉か page の URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。plugin は確認済みの library の一覧 verified.json を持ち、GAS Library Hub はその一覧を読んで page を作り、あなたに頼み方を伝える。">
+    <svg class="tall" viewBox="0 0 360 690" role="img" aria-label="全体の図。あなたは plugin に、日本語の言葉か page の URL で頼み、plugin はあなたの Google アカウントで GAS を動かして結果を知らせる。確認済みの library の一覧は、plugin ともサイトとも別の repo にある。一覧の repo は plugin の道具で library を確かめ、plugin は release の時に一覧を写して同梱し、GAS Library Hub は一覧を読んで表示し、あなたに頼み方を伝える。">
       <defs>
         <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16181d"/></marker>
       </defs>
-      <rect x="122" y="150" width="234" height="396" rx="12" fill="#eef2ff" stroke="#2145b8" stroke-width="1.5" stroke-dasharray="6 5"/>
-      <text x="231" y="534" class="s p" text-anchor="end" style="font-size:12px">plugin の repo</text>
-
       <rect x="4" y="4" width="56" height="510" rx="8" fill="#16181d"/>
       <g class="t w" text-anchor="middle"><text x="32" y="236">あ</text><text x="32" y="264">な</text><text x="32" y="292">た</text></g>
 
@@ -87,9 +82,10 @@
       <text x="239" y="44" class="t w" text-anchor="middle">GAS Library Hub</text>
       <text x="239" y="72" class="m w" text-anchor="middle">使い方を伝えるサイト</text>
 
-      <rect x="130" y="172" width="218" height="70" rx="8" fill="#ffd23f"/>
-      <text x="239" y="202" class="m b" text-anchor="middle">確認済みの library の一覧</text>
-      <text x="239" y="226" class="s" text-anchor="middle">verified.json</text>
+      <rect x="130" y="156" width="218" height="100" rx="8" fill="#ffd23f"/>
+      <text x="239" y="188" class="m b" text-anchor="middle">確認済みの library の一覧</text>
+      <text x="239" y="213" class="s" text-anchor="middle">一覧だけの repo</text>
+      <text x="239" y="237" class="s" text-anchor="middle">確かめて、人が承認する</text>
 
       <rect x="130" y="310" width="218" height="204" rx="8" fill="#2145b8"/>
       <text x="239" y="344" class="t w" text-anchor="middle">gas-clasp plugin</text>
@@ -102,32 +98,44 @@
 
       <g stroke="#16181d" stroke-width="2" fill="none" marker-end="url(#b)">
         <path d="M130 52H64"/><path d="M60 380H126"/><path d="M130 460H64"/><path d="M239 514V598"/>
-        <path d="M239 172V102"/><path d="M200 310V246"/><path d="M278 242V306"/>
+        <path d="M239 156V102"/><path d="M200 310V260"/><path d="M278 256V306"/>
       </g>
       <g class="s">
         <text x="95" y="42" text-anchor="middle">伝える</text><text x="95" y="370" text-anchor="middle">頼む</text><text x="91" y="450" text-anchor="middle">知らせる</text>
-        <text x="230" y="130" text-anchor="end">読んで page を作る</text>
-        <text x="192" y="282" text-anchor="end">載せる</text><text x="287" y="282">選ぶ</text>
+        <text x="230" y="134" text-anchor="end">読んで表示する</text>
+        <text x="192" y="288" text-anchor="end">確かめる</text><text x="287" y="288">同梱する</text>
         <text x="248" y="576">送って動かす</text>
       </g>
     </svg>
-    <figcaption>頼み方は 2 つある。<a href="#url">作り方の page の URL を渡す</a>か、<a href="#flow">作りたい物を言葉で頼む</a>。library の一覧の情報は、plugin から Hub への一方向にだけ流れる。plugin は動く時に Hub を読まないので、Hub が止まっていても library を選べる。</figcaption>
+    <figcaption>頼み方は 2 つある。<a href="#url">作り方の page の URL を渡す</a>か、<a href="#flow">作りたい物を言葉で頼む</a>。library の一覧は、plugin と Hub のどちらからも独立している。plugin は release の時に写した一覧を手元で読むので、一覧の repo や Hub に届かなくても library を選べる。</figcaption>
   </figure>
 </header>
 
 <main>
 <section class="band" id="roles">
-  <h2>plugin が確かめ、Hub が伝える</h2>
-  <p>「この library は動く」と言える根拠を持つのは plugin だけである。Hub は独自の基準や「おすすめ」の印を足さず、plugin が確かめた結果を、初学者が読める説明にする。</p>
+  <h2>作る物・確かめた一覧・伝えるサイトを、3 つの repo に分ける</h2>
+  <p>npm が、package の一覧・道具・Web サイトを分けているのと同じ考え方である。どれか 1 つを直しても、ほかの 2 つを直さずに済む。「この library は動く」と言える根拠を持つのは一覧の repo だけで、どの作者の library も同じ条件で確かめる。</p>
   <div class="roles">
     <div class="role plugin">
       <h3>gas-clasp plugin</h3>
-      <p>作って、動かして、確かめる</p>
+      <p>作って、動かす</p>
       <ul>
-        <li>library の動作を確かめ、一覧を更新する</li>
         <li>依頼に合う library を選んで足す</li>
         <li>code を書き、実行と配備の結果を確かめる</li>
         <li>一覧に無い library は、確かめていないと示したうえで足す</li>
+        <li>release の時に、一覧の決まった版を写して同梱する</li>
+        <li>持たない物: 一覧の正本と、確認や収集の仕組み</li>
+      </ul>
+    </div>
+    <div class="role list">
+      <h3>library の一覧</h3>
+      <p>確かめて、証拠を残す</p>
+      <ul>
+        <li>候補を集め、確かめる順番を決める</li>
+        <li>plugin と同じ道具で、library の動作を確かめる</li>
+        <li>人が承認した時だけ、一覧を変える</li>
+        <li>まだ確かめていない候補は、別の file に分けて示す</li>
+        <li>持たない物: library の本体と、サイトの page</li>
       </ul>
     </div>
     <div class="role hub">
@@ -136,12 +144,12 @@
       <ul>
         <li>plugin の入れ方と、最初の依頼文を説明する</li>
         <li>作る物ごとに、手順と依頼文の例を載せる</li>
-        <li>一覧の値から、library の活用方法の page を作る</li>
-        <li>一覧に無い library は名前を載せず、頼む方法だけを説明する</li>
+        <li>確認済みの一覧を読んで表示する</li>
+        <li>持たない物: 独自の合否や「おすすめ」の印</li>
       </ul>
     </div>
   </div>
-  <p class="note"><a href="https://appscripthub.com/">公開中の GAS Library Hub</a> は、作り直す前のサイトである。今載っている 72 件の library は、plugin で動作を確かめたものではない。上の役割は、作り直した後のものである。</p>
+  <p class="note"><a href="https://appscripthub.com/">公開中の GAS Library Hub</a> は、作り直す前のサイトである。今載っている 72 件の library は、動作を確かめたものではない。上の役割は、作り直した後のものである。library の一覧の repo は、まだ作っていない。</p>
 </section>
 
 <section class="band tint" id="url">
@@ -186,7 +194,7 @@
       <p class="does">サンプルデータで動かし、page に書かれた結果と比べて報告する。</p>
       <p class="you">Google の許可の画面を操作し、結果を見る。</p></li>
   </ol>
-  <p class="note">page の例は、<a href="https://wywy.jp/blogs/gas-spreadsheet-nayose">取引先を名寄せする GAS の記事</a>のようなものである。この記事を含め、まだどの page も登録していない。</p>
+  <p class="note">たとえば「問い合わせの表を要約して通知する GAS の作り方」のような page である。どの作者の page も同じ条件で登録する。まだどの page も登録していない。</p>
 </section>
 
 <section class="band" id="flow">
@@ -217,11 +225,11 @@
 
 <section class="band tint" id="verified">
   <h2>「使える library」は、実際に動かした物だけ</h2>
-  <p>library は、ほかの人が作った GAS の部品である。公開されているだけでは、今も動くとは限らない。そこで plugin の保守者が、利用者と同じ手順で 1 件ずつ動かして確かめる。</p>
+  <p>library は、ほかの人が作った GAS の部品である。公開されているだけでは、今も動くとは限らない。そこで一覧の repo では、利用者と同じ手順で 1 件ずつ動かして確かめ、証拠を読んだ保守者が承認した物だけを載せる。</p>
 
   <figure class="pipe">
     <div class="checks">
-      <h3>保守者が plugin で確かめる</h3>
+      <h3>plugin と同じ道具で確かめる</h3>
       <ol>
         <li><b>足せる</b>library の ID (scriptId) で追加でき、版が 1 つに決まる</li>
         <li><b>送れる</b>検査と push が通る</li>
@@ -229,16 +237,16 @@
         <li><b>証拠が残る</b>版・確認日・実行した関数などを記録する</li>
       </ol>
     </div>
-    <div class="arrow"><span>すべて通った物だけ</span></div>
+    <div class="arrow"><span>すべて通り、承認された物だけ</span></div>
     <div class="file">
       <h3>verified.json</h3>
-      <p>確認済みの一覧の正本。plugin の repo に置く。</p>
+      <p>確認済みの一覧の正本。plugin ともサイトとも別の repo に置く。</p>
       <p><strong>180 日</strong>を過ぎた行は、確かめ直すまで「使える」と扱わない。</p>
     </div>
     <div class="arrow"><span>同じ一覧を読む</span></div>
     <div class="readers">
-      <div class="plugin"><h3>plugin</h3><p>一覧を同梱し、依頼に合う library を手元で選ぶ。</p></div>
-      <div class="hub"><h3>GAS Library Hub</h3><p>一覧が変わった時と週に 1 回、page を作り直す。</p></div>
+      <div class="plugin"><h3>plugin</h3><p>release の時に写して同梱し、依頼に合う library を手元で選ぶ。</p></div>
+      <div class="hub"><h3>GAS Library Hub</h3><p>一覧を読んで、使える library を紹介する。</p></div>
     </div>
     <figcaption>Claude が選ぶ library と、Hub が紹介する library は、同じ一覧から決まる。確かめるのは簡単な実行までで、library のすべての機能を保証するものではない。</figcaption>
   </figure>
@@ -268,24 +276,23 @@
     <tbody>
       <tr><td>Google スプレッドシート・Slack・Notion など</td><td>Claude の公式 connector を有効にして sign-in する</td></tr>
       <tr><td>Google Chat・Google Tasks・Google の連絡先</td><td>使いたい人だけが、Google 公式の CLI (gwscli) を入れる</td></tr>
-      <tr><td>マネーフォワード クラウド請求書</td><td>GAS library を project に足す。library の動作は Phase 2 で最初に確かめる</td></tr>
+      <tr><td>マネーフォワード クラウド請求書</td><td>GAS library を project に足す。確かめて一覧に載るまでは、動作を確かめていないと示す</td></tr>
     </tbody>
   </table>
 </section>
 
 <section class="band" id="phases">
   <h2>できあがる順番</h2>
-  <p>plugin が先に進み、確かめた物を Hub が後から載せる。plugin の Phase 1 は、GAS の開発道具 clasp に付属する login 用の client が無効になる 2027-03-01 より前に終える計画である。</p>
+  <p>library を足す道具が plugin にできてから、その道具で library を確かめて一覧を作る。plugin の Phase 1 は、GAS の開発道具 clasp に付属する login 用の client が無効になる 2027-03-01 より前に終える計画である。</p>
   <div class="road">
     <h3 class="lane plugin">gas-clasp plugin</h3>
     <div class="st plugin c1"><b>Phase 1</b><p>macOS で plugin を install し、環境を整えられる。</p></div>
-    <div class="st plugin c2"><b>Phase 2</b><p>library を足せる。確認済みの一覧ができる。</p></div>
+    <div class="st plugin c2"><b>Phase 2</b><p>library を足せる。確認済みの一覧を同梱する。</p></div>
     <div class="st plugin c3"><b>Phase 3</b><p>日本語の依頼から、表の自動化と社内 Web サイトが動く。登録した page の URL からも作れる。</p></div>
     <div class="st plugin c4"><b>Phase 4</b><p>Windows と、ほかのアプリへの接続に対応する。</p></div>
-    <h3 class="lane hub">GAS Library Hub</h3>
-    <div class="st hub c1"><b>準備</b><p>library の自動収集を止め、利用規約の文面を決める。</p></div>
-    <div class="st hub c3"><b>Phase 2 が終わった後</b><p>新しい page を作り、preview で確かめる。</p></div>
-    <div class="st hub c4"><b>Phase 3 が終わった後</b><p>新しいサイトへ公開を切り替える。</p></div>
+    <h3 class="lane list">library の一覧</h3>
+    <div class="st list c2"><b>Phase 2 の途中</b><p>library を足す道具の release の後に repo を作り、最初の library を確かめて載せる。</p></div>
+    <div class="st list c3"><b>その後</b><p>期限と新しい版に合わせて、確かめ直しを続ける。</p></div>
   </div>
   <p class="note">すでに clasp で GAS を開発している人には、login の移行と、library の追加と型だけを届ける計画である。今ある project の道具と build の設定は変えない。</p>
 </section>
@@ -295,9 +302,8 @@
   <p>この page は次の文書の要約である。食い違う時は文書が正しい。</p>
   <ul class="docs">
     <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/requirements/feature-gas-clasp-plugin/features/plugin-spec.md">plugin の要件</a><span>利用者・できること・してはならないこと・道具の承認 (DR-013)・API キー (DR-014)・Phase</span></li>
-    <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/design/toolchain.md">toolchain の構成</a><span>Hub との分担 (DR-009)・「使える」の基準 (DR-011)・登録した page (DR-012) の正本</span></li>
+    <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/design/toolchain.md">toolchain の構成</a><span>3 つの repo の分担 (DR-018)・「使える」の基準 (DR-011)・一覧の更新 (DR-016)・登録した page (DR-012) の正本</span></li>
     <li><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin/blob/main/docs/design/mcp-connections.md">アプリへの接続の設計</a><span>アプリごとの経路と、確かめる library を選ぶ条件</span></li>
-    <li><a href="https://github.com/wywy-llc/gas-library-hub/pull/77">GAS Library Hub の作り直しの要件</a><span>2026-12-29 の時点では review 中の PR にある</span></li>
   </ul>
 </section>
 </main>
