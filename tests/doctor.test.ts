@@ -10,6 +10,7 @@
 |P3|checkApi|既存の project の list-versions が API 無効の error を返す|設定の URL を示す|既存の project で API が無効 → API の段が fail になり設定の URL を示す|
 |P2|checkProject|ある id に違う名前の物を --new で頼む|作らずに別の id を求める|同じ id で違う物を頼む → 作らずに別の id を求める|
 |P6|承認の記録|bootstrap.sh がこの実行で Bun を入れた|Bun も承認済みとして残す|この実行で Bun を入れた → 次に版が上がっても承認を求めない|
+|P6|作業 folder の版の記録|記録が今の plugin より新しく、道具の版が違う|道具を入れず、plugin の更新を示す|今より新しい plugin で作った folder → 道具を変えずに plugin の更新を示す|
 */
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
@@ -27,6 +28,7 @@ import {
   readJson,
   SCRIPT_A,
   snapshot,
+  tempDir,
 } from "./helpers.ts";
 
 const options = (change: Partial<DoctorOptions> = {}): DoctorOptions => ({ ...DOCTOR_DEFAULTS, ...change });
@@ -325,4 +327,37 @@ test("古い Bun を更新した → 終わりに更新の後の版を示す", a
   const old = fakeMachine(clasp, { home: machine.deps.home, cwd: root, bunVersion: "1.4.9" });
   expect(await runDoctor(options({ approveTools: true }), old.deps)).toBe(0);
   expect(old.lines.at(-1)).toContain("Bun 1.5.0");
+});
+
+test("project の src から打つ → 親の .clasp.json で API の無効を見つける", async () => {
+  const clasp = fakeClasp();
+  const cwd = join(tempDir(), "src");
+  const machine = fakeMachine(clasp, { cwd });
+  putJson(join(cwd, "../.clasp.json"), { scriptId: SCRIPT_A, rootDir: "src" });
+  putJson(join(cwd, "appsscript.json"), {});
+  clasp.override["list-versions"] = failed("User has not enabled the Apps Script API.");
+  expect(await runDoctor(options({ approveTools: true }), machine.deps)).toBe(1);
+  expect(machine.lines.find((text) => text.startsWith("fail Apps Script API"))).toContain(API_SETTINGS_URL);
+});
+
+test("既存の project の承認の文 → clasp を project に入れないことを示す", async () => {
+  const machine = fakeMachine(fakeClasp());
+  putJson(join(machine.deps.cwd, ".clasp.json"), { scriptId: SCRIPT_A });
+  expect(await runDoctor(options(), machine.deps)).toBe(1);
+  const consent = machine.lines.find((text) => text.includes("- clasp (3.4.1)"));
+  expect(consent).toContain("今の project には入れない");
+  expect(consent).not.toContain("作業 folder");
+});
+
+test("今より新しい plugin で作った folder → 道具を変えずに plugin の更新を示す", async () => {
+  const { machine, root } = await readyMachine();
+  const path = join(root, "package.json");
+  const value = readJson(path);
+  putJson(path, { ...value, gasClasp: { ...(value.gasClasp as object), pluginVersion: "99.0.0" } });
+  putJson(join(root, "node_modules/@google/clasp/package.json"), { version: "9.9.9" });
+  const before = snapshot(root);
+  expect(await runDoctor(options(), machine.deps)).toBe(1);
+  expect(machine.lines.find((text) => text.startsWith("fail clasp"))).toContain("plugin を新しい版に更新");
+  expect(machine.commands).toEqual([]);
+  expect(snapshot(root)).toEqual(before);
 });

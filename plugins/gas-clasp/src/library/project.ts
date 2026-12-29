@@ -132,8 +132,8 @@ export function resolveProject(dir: string, service: string | null, manifest: st
     throw new LibraryError("GAS の project が無い。次に: 先に doctor で環境を作るか、GAS の project の folder で打つ");
   }
   const manifestPath = chooseManifest(context.root, manifest);
-  const tsconfigPath = findUpFile(context.root, "tsconfig.json");
-  const packagePath = findUpFile(context.root, "package.json");
+  const tsconfigPath = findUpFile(dirname(manifestPath), "tsconfig.json");
+  const packagePath = findUpFile(dirname(manifestPath), "package.json");
   const config = readClaspConfig(context.root);
   return {
     kind: "existing",

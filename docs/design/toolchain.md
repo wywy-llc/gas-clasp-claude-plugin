@@ -385,9 +385,10 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 | L3  | `plugins/gas-clasp/skills/setting-up-gas/SKILL.md`                                                           | FR-001 の skill                                                                       |
 | L4  | `plugins/gas-clasp/commands/gas-setup.md`                                                                    | FR-003 の command                                                                     |
 | L5  | `plugins/gas-clasp/hooks/hooks.json`                                                                         | FR-002 の hook。公式の例と同じく `sh "${CLAUDE_PLUGIN_ROOT}/bin/bootstrap.sh"` を呼ぶ |
-| L6  | `plugins/gas-clasp/bin/bootstrap.sh`                                                                         | Bun が無ければ、FR-017 のまとめた文で導入の承認を求め、あれば doctor を起動する                                  |
-| L7  | `plugins/gas-clasp/src/doctor/*.ts`                                                                          | 6 段の検査と修正。Bun で直接実行する。`CLAUDE.md` の区間の更新 (FR-092) は L19 を呼ぶ。雛形の印が無い project では Bun・login・Apps Script API の 3 段だけを扱う (FR-049)                                                  |
-| L8  | `plugins/gas-clasp/templates/workspace/`・`plugins/gas-clasp/templates/gas-ts/` | 作業 folder の雛形と、サービス 1 つの雛形 (下の T 表) |
+| L6  | `plugins/gas-clasp/bin/bootstrap.sh`                                                                         | Bun が無ければ、FR-017 のまとめた文 (正本は `bin/consent.txt`) で導入の承認を求め、あれば L20 を起動する                                  |
+| L20 | `plugins/gas-clasp/src/cli.ts`・`plugins/gas-clasp/src/shared/*.ts` | L6 が起動する command の振り分け (`doctor`・`workspace`・`add-library`・`libraries`・`check-page`・`build-page`・`push-page`・`verify-page`・`session-start`) と、共通の処理。承認された道具の名前と OAuth client の JSON の path だけを `~/.gas-clasp/state.json` に残す |
+| L7  | `plugins/gas-clasp/src/doctor/*.ts`                                                                          | 6 段の検査と修正。Bun で直接実行する。`CLAUDE.md` の区間の更新 (FR-092) は L19 を呼ぶ。雛形の印が無い project では Bun・login・Apps Script API の 3 段だけを扱う (FR-049)。サービスを作る入口でもあり、`--new` か `--clone` に `--id`・`--name`・`--purpose` を付けると L19 を呼ぶ (FR-015・FR-093)。user の承認が要る操作は、`--approve-tools`・`--approve-push`・`--approve-root-dir`・`--approve-claude-md` で受け取る                                                  |
+| L8  | `plugins/gas-clasp/templates/` の `workspace/`・`gas-ts/`・`gas-js/`・`web/` | 作業 folder の雛形、サービス 1 つの雛形 (TypeScript と JavaScript)、Web サイトの雛形 (下の T 表) |
 | L9  | repo root の `package.json`・`bun.lock`・`biome.json`・`tsconfig.json`・`CLAUDE.md`・`.claude/settings.json` | repo 全体の toolchain と、Claude 向けの規則と hook                                    |
 | L10 | `plugins/gas-clasp/src/library/*.ts` | `add-library`。FR-040〜FR-042・FR-044・FR-046・FR-047 の処理を行う。Bun で直接実行する (詳細は下の「GAS library の追加」) |
 | L11 | `plugins/gas-clasp/skills/adding-gas-library/SKILL.md` | library の追加の skill。L10 を呼び、型の作成 (FR-045)・初期設定の案内 (FR-043)・npm の提案 (FR-048) を行う |
@@ -397,7 +398,7 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 | L15 | `plugins/gas-clasp/skills/building-gas-app/SKILL.md` | 作りたい物の作成の skill (FR-070〜FR-078・FR-080〜FR-085・FR-093・FR-094・FR-096・FR-097)。L7・L10・L13・L17・L18・L19 を使う |
 | L16 | `.github/workflows/plugin-data.yml` | L13 と L17 の検査を PR で走らせる。週に 1 回と手での起動で L14 を走らせ、取込みの PR を作る。main で plugin の版が上がったら `v<版>` の tag を付ける |
 | L17 | `plugins/gas-clasp/pages/registered.json` | 登録した page の一覧の正本 (DR-012) |
-| L18 | `plugins/gas-clasp/src/page/*.ts` | `check-page` (FR-080・FR-082) と、登録のための `verify-page` (FR-086) |
+| L18 | `plugins/gas-clasp/src/page/*.ts` | `check-page` (FR-080・FR-082)、登録した版からサービスを作る `build-page` (FR-083)、登録した範囲の変更だけを push する `push-page` (FR-084)、登録のための `verify-page` (FR-086) |
 | L19 | `plugins/gas-clasp/src/workspace/*.ts` | 作業 folder の作成 (FR-015)・サービスの追加 (FR-093)・台帳の記録と照合 (FR-090・FR-095)・`CLAUDE.md` の区間の生成と更新 (FR-091・FR-092)。L7・L15・L18 が呼ぶ |
 
 アプリへの接続の file (`.mcp.json`・`connectors.md`・`connecting-apps` の skill) は、[mcp-connections.md](mcp-connections.md) の M1〜M3 で定める。
@@ -428,6 +429,7 @@ my-gas/                    作業 folder
   services.json            台帳 (T10)
   package.json             道具の版と、作業 folder の印 (T4・T7)
   biome.json  tsconfig.base.json  bun.lock  .claude/settings.json
+  tools/                   build・push・検査の hook の script (T12)
   apps/
     daily-sales/           サービス 1 つ = GAS project 1 つ
       .clasp.json  appsscript.json  package.json  tsconfig.json
@@ -448,9 +450,13 @@ my-gas/                    作業 folder
 | T6 | `types/gas-libraries/` | AI が作った型と `globals.d.ts` を置く。`tsconfig.json` の `include` に入れる。`rootDir` (`dist`) の外にあるので、GAS には送られない |
 | T7 | `package.json` の `gasClasp.template` | 本 plugin が作った作業 folder の印で、直下の `package.json` にだけ書く。今の folder から親へ辿って探す。無い project は既存の project として扱う (FR-049) |
 | T8 | 社内 Web サイト用の `src/web/` | `HtmlService` で画面を返す `doGet` と、画面の HTML。user が Web サイトを頼んだ時だけ足す。build は HTML を `dist` へ写し、`doGet` と、画面の `google.script.run` が呼ぶ関数を T1 の stub の対象に入れる。manifest の `webapp` は `access: MYSELF` から始める (FR-075) |
-| T9 | 登録した page の code 用の `src/page/` | 登録した版の JavaScript を、変換せずに置く。build は bundler にかけずに `dist` へ写す。登録した時の動作と、top-level の関数を保つためである。同じ理由で、Biome と型検査の対象からも外す。user が登録した page の URL を渡した時だけ足す (FR-084) |
+| T9 | 登録した page の code 用の `src/page/` | 登録した版の JavaScript を、変換せずに置く。build は bundler にかけずに `dist` へ写す。登録した時の動作と、top-level の関数を保つためである。同じ理由で、Biome と型検査の対象からも外す。user が登録した page の URL を渡した時だけ足す (FR-084)。元の page の URL と commit を `page.json` に残す |
 | T10 | `services.json` | 台帳。形は下の「台帳の形」にある。script (L19) だけが書く |
 | T11 | `shared/<名前>/` | 2 つ以上のサービスで使う処理。Bun の workspace の package とし、サービスから `@shared/<名前>` で読み込む。1 つ目のサービスを作る時には作らない (FR-097) |
+| T12 | `tools/` | T1・T3 と T5 の hook の処理。サービスの `package.json` の scripts が呼ぶ。doctor が plugin の版に合わせて差し替える。user が書き換えた file は、`package.json` の `gasClasp.files` の hash で見分けて変えない (FR-092) |
+| T13 | 取り込んだ GAS の code 用の `src/original/` | `--clone` で取り込んだ code を、変換せずに置く。T9 と同じく bundler にかけず、Biome と型検査の対象からも外す |
+| T14 | JavaScript のサービスの `src/main.js` | user が JavaScript を選んだ時だけ、`--js` で作る。build せずに `dist` へ写し、型の検査と作成をしない (FR-022) |
+| T15 | `.gas-clasp/` | サービスの folder に置く、この端末だけの記録 (最後の push・公開範囲の承認・page の登録の候補)。`.gitignore` に入れる |
 
 ## 作業 folder の管理
 

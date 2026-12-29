@@ -499,3 +499,15 @@ test("JavaScript のサービス → manifest だけを書き換えて終わる"
   expect(result.needsTypes).toEqual([]);
   expect(libraries(project.manifestPath)).toHaveLength(1);
 });
+
+test("tsconfig.json が src の中にある project → その設定を使う", () => {
+  const root = tempDir();
+  putJson(join(root, ".clasp.json"), { scriptId: OTHER, rootDir: "src" });
+  putJson(join(root, "src/appsscript.json"), {});
+  putJson(join(root, "src/tsconfig.json"), {});
+  expect(resolveProject(join(root, "src"), null, null)).toMatchObject({
+    claspRoot: root,
+    tsconfigPath: join(root, "src/tsconfig.json"),
+    contentDir: join(root, "src"),
+  });
+});

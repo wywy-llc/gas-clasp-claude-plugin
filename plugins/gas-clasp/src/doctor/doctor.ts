@@ -29,6 +29,7 @@ import {
   createWorkspace,
   findContext,
   installedVersion,
+  isFromNewerPlugin,
   missingPackages,
   type ProjectContext,
   updateClaudeMd,
@@ -174,7 +175,7 @@ class Doctor {
     if (missing.every((tool) => state.approvedTools.includes(tool))) return true;
     if (!this.consentShown) {
       this.consentShown = true;
-      this.notes.push(`本人に示す承認の文:\n${renderConsent(missing)}`);
+      this.notes.push(`本人に示す承認の文:\n${renderConsent(missing, this.context.kind === "existing")}`);
     }
     return false;
   }
@@ -208,6 +209,11 @@ class Doctor {
     }
     if (this.context.kind === "workspace" && this.options.checkOnly === false) this.syncWorkspace(this.context.root);
     if (this.root && missingPackages(this.root).length === 0) return pass(`${CLASP_VERSION} (作業 folder の中)`);
+    if (this.root && isFromNewerPlugin(this.root)) {
+      return fail(
+        "この作業 folder は、今より新しい版の plugin で更新されていて、道具の版が違う。次に: plugin を新しい版に更新してから、同じ command を打つ",
+      );
+    }
     const need = this.root
       ? "作業 folder に、固定した版の道具が揃っていない"
       : "作業 folder がまだ無く、clasp が入っていない";

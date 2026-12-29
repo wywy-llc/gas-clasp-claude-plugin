@@ -18,8 +18,8 @@ export function toolsForPackages(packages: readonly string[]): ToolId[] {
   return TOOLS.filter((tool) => tool.packages.some((name) => packages.includes(name))).map((tool) => tool.id);
 }
 
-/** 足りない道具の行だけを残した承認の文。 */
-export function renderConsent(missing: readonly ToolId[]): string {
+/** 足りない道具の行だけを残した承認の文。既存の project には作業 folder が無いので、置き場所を書き換える。 */
+export function renderConsent(missing: readonly ToolId[], existing = false): string {
   const source = readFileSync(join(PLUGIN_ROOT, "bin", "consent.txt"), "utf8");
   return source
     .split("\n")
@@ -29,6 +29,11 @@ export function renderConsent(missing: readonly ToolId[]): string {
       );
       return !tool || missing.includes(tool.id);
     })
+    .map((line) =>
+      existing
+        ? line.replace("作業 folder の中。", "Bun の cache と一時 folder の中 (今の project には入れない)。")
+        : line,
+    )
     .join("\n")
     .trimEnd();
 }

@@ -33,10 +33,10 @@ function template(name: string): string {
   return readFileSync(join(TEMPLATE, name), "utf8");
 }
 
-function findUp(from: string, names: readonly string[]): string | null {
+function findUp(from: string, name: string): string | null {
   let current = resolve(from);
   while (true) {
-    if (names.some((name) => existsSync(join(current, name)))) return current;
+    if (existsSync(join(current, name))) return current;
     const parent = dirname(current);
     if (parent === current) return null;
     current = parent;
@@ -47,7 +47,8 @@ function findUp(from: string, names: readonly string[]): string | null {
 export function findContext(dir: string): ProjectContext {
   const root = findWorkspaceRoot(dir);
   if (root) return { kind: "workspace", root };
-  const existing = findUp(dir, [".clasp.json", "appsscript.json"]);
+  // clasp と同じく、親の .clasp.json を先に探す。appsscript.json は rootDir の中にあることがある。
+  const existing = findUp(dir, ".clasp.json") ?? findUp(dir, "appsscript.json");
   if (existing) return { kind: "existing", root: existing };
   if (existsSync(dir)) {
     if (!statSync(dir).isDirectory() || readdirSync(dir).some((name) => !IGNORABLE.has(name))) {
@@ -100,12 +101,21 @@ export function createWorkspace(root: string, version: string = readPluginVersio
   return notes;
 }
 
+/** 今より新しい版の plugin が更新した作業 folder か。 */
+export function isFromNewerPlugin(root: string, version: string = readPluginVersion()): boolean {
+  return compareVersions(recordedVersion(readPackage(root)), version) > 0;
+}
+
+function recordedVersion(value: Record<string, unknown>): string {
+  const mark = value.gasClasp;
+  return isRecord(mark) && typeof mark.pluginVersion === "string" ? mark.pluginVersion : "0.0.0";
+}
+
 /** 道具の版と plugin が置いた file を今の版に合わせる。利用者が直した file は変えない。plugin の版が同じなら、道具の版だけを戻す。 */
 export function updateWorkspace(root: string, version: string = readPluginVersion()): string[] {
   const current = readPackage(root);
   const mark = isRecord(current.gasClasp) ? current.gasClasp : {};
-  const recorded = typeof mark.pluginVersion === "string" ? mark.pluginVersion : "0.0.0";
-  const order = compareVersions(version, recorded);
+  const order = compareVersions(version, recordedVersion(current));
   // 記録の方が新しい時は、古い plugin の版へ戻さない。
   if (order < 0) return [];
   const base: unknown = JSON.parse(template("package.json"));
