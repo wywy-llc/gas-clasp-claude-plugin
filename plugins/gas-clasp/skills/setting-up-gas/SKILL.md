@@ -1,6 +1,6 @@
 ---
 name: setting-up-gas
-description: Google Apps Script (GAS) と clasp を使う環境を検査し、足りない所を直して clasp push が成功する所まで進める。user が GAS・clasp・スプレッドシートの自動化・社内 Web サイトの作成を頼んだ時、clasp の login や push が失敗した時、GAS の環境構築を頼んだ時に使う。Triggers: GAS, Google Apps Script, clasp, スプレッドシートを自動化したい, スプレッドシートの自動化, GAS の環境構築, clasp login, clasp push が失敗, Apps Script API, 社内 Web サイトを作りたい.
+description: Google Apps Script (GAS) と clasp を使う環境を検査し、足りない所を直して clasp push が成功する所まで進める。user が GAS の環境構築を頼んだ時、clasp の login や push が失敗した時、GAS の物を作ろうとして環境が揃っていない時に使う。作りたい物の依頼そのものは building-gas-app が受け、環境が足りない時に本 skill を使う。Triggers: GAS の環境構築, GAS を始めたい, clasp を入れて, clasp login, clasp push が失敗, Apps Script API を有効にする, OAuth client の移行, gas-setup.
 ---
 
 # GAS の環境構築
@@ -53,7 +53,7 @@ fail が無くなるまで、次の表に従って打ち直す。pass した段�
 
 ## 終わり方
 
-入れた道具と版 (「入っている道具」の行)・作業 folder の場所・画面で確かめた結果を伝える。作りたい物を頼まれていたら、環境構築で終わらせずに続きを進める。
+入れた道具と版 (「入っている道具」の行)・作業 folder の場所・画面で確かめた結果を伝える。作りたい物を頼まれていたら、環境構築で終わらせずに skill `gas-clasp:building-gas-app` で続きを進める。
 
 ## してはならないこと
 

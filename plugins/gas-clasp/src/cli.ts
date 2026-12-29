@@ -4,16 +4,27 @@ import { DOCTOR_HELP, doctorCommand, UsageError } from "./doctor/command.ts";
 import { addLibraryCommand, LIBRARY_HELP, librariesCommand } from "./library/command.ts";
 import { LibraryError } from "./library/project.ts";
 import { RegistryError } from "./library/registry.ts";
+import { PageError } from "./page/check.ts";
+import { buildPageCommand, checkPageCommand, PAGE_HELP, pushPageCommand, verifyPageCommand } from "./page/command.ts";
+import { RegisteredError } from "./page/registered.ts";
+import { WORKSPACE_HELP, workspaceCommand } from "./workspace/command.ts";
 import { ServiceError } from "./workspace/service.ts";
 
 const COMMANDS: ReadonlyMap<string, (argv: readonly string[]) => Promise<number>> = new Map([
   ["doctor", doctorCommand],
   ["libraries", librariesCommand],
   ["add-library", addLibraryCommand],
+  ["workspace", workspaceCommand],
+  ["check-page", checkPageCommand],
+  ["build-page", buildPageCommand],
+  ["push-page", pushPageCommand],
+  ["verify-page", verifyPageCommand],
 ]);
-const HELP = ["使い方: sh bootstrap.sh <command> [引数]", DOCTOR_HELP, LIBRARY_HELP].join("\n\n");
+const HELP = ["使い方: sh bootstrap.sh <command> [引数]", DOCTOR_HELP, WORKSPACE_HELP, LIBRARY_HELP, PAGE_HELP].join(
+  "\n\n",
+);
 /** 原因と次の操作を文に持つ error。stack を出さずに文だけを示す。 */
-const EXPECTED = [UsageError, ServiceError, LedgerError, LibraryError, RegistryError];
+const EXPECTED = [UsageError, ServiceError, LedgerError, LibraryError, RegistryError, PageError, RegisteredError];
 
 function isExpected(error: unknown): error is Error {
   if (EXPECTED.some((type) => error instanceof type)) return true;

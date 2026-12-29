@@ -26,7 +26,50 @@ export function renderStubs(names: readonly string[]): string {
   return names.map((name) => `function ${name}() {\n  return __gasClasp.${name}.apply(this, arguments);\n}\n`).join("");
 }
 
-async function bundle(main: string): Promise<string | null> {
+/** 画面の HTML が google.script.run で呼ぶ関数の名前。 */
+export function calledFunctions(html: string): string[] {
+  const names = new Set<string>();
+  for (const start of html.matchAll(/\bgoogle\.script\.run\b/g)) {
+    let index = start.index + start[0].length;
+    while (true) {
+      const member = /^\s*\.\s*([A-Za-z_$][\w$]*)\s*\(/.exec(html.slice(index));
+      const name = member?.[1];
+      if (!member || !name) break;
+      if (!/^with(Success|Failure)Handler$|^withUserObject$/.test(name)) {
+        names.add(name);
+        break;
+      }
+      index = endOfCall(html, index + member[0].length - 1);
+    }
+  }
+  return [...names].sort();
+}
+
+/** ( の位置から、対応する ) の次の位置を返す。文字列と comment の中の括弧は数えない。 */
+function endOfCall(source: string, start: number): number {
+  const token = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[()]/g;
+  token.lastIndex = start;
+  let depth = 0;
+  for (let match = token.exec(source); match; match = token.exec(source)) {
+    if (match[0] === "(") depth++;
+    if (match[0] === ")" && --depth === 0) return token.lastIndex;
+  }
+  return source.length;
+}
+
+/** 画面から呼ぶ関数が GAS の側に無いと、開くまで気付けないので build で止める。 */
+function checkWeb(pages: readonly string[], names: readonly string[]): void {
+  if (pages.length === 0) return;
+  if (!names.includes("doGet")) throw new BuildError("src/web があるのに、main.ts が doGet を export していない");
+  for (const path of pages) {
+    const missing = calledFunctions(readFileSync(path, "utf8")).filter((name) => !names.includes(name));
+    if (missing.length > 0) {
+      throw new BuildError(`${basename(path)} が呼ぶ関数を main.ts が export していない: ${missing.join(", ")}`);
+    }
+  }
+}
+
+async function bundle(main: string): Promise<{ code: string; names: string[] } | null> {
   const failed = (logs: readonly unknown[]) => new BuildError(logs.map(String).join("\n"));
   const module = await Bun.build({ entrypoints: [main], format: "esm", target: "browser", throw: false });
   const output = module.outputs[0];
@@ -47,7 +90,7 @@ async function bundle(main: string): Promise<string | null> {
   });
   const code = app.outputs[0];
   if (!app.success || !code) throw failed(app.logs);
-  return `${await code.text()}${renderStubs(names)}`;
+  return { code: `${await code.text()}${renderStubs(names)}`, names };
 }
 
 export async function buildService(serviceDir: string, outDir: string): Promise<string[]> {
@@ -60,7 +103,8 @@ export async function buildService(serviceDir: string, outDir: string): Promise<
   }
   const src = join(serviceDir, "src");
   const main = join(src, "main.ts");
-  const code = existsSync(main) ? await bundle(main) : null;
+  const bundled = existsSync(main) ? await bundle(main) : null;
+  const code = bundled?.code ?? null;
 
   const written = new Map<string, string>([["appsscript.json", manifest]]);
   const add = (name: string, from: string) => {
@@ -77,9 +121,9 @@ export async function buildService(serviceDir: string, outDir: string): Promise<
     }
   }
   const web = join(src, "web");
-  if (existsSync(web)) {
-    for (const path of walk(web)) if (path.endsWith(".html")) add(relative(web, path), path);
-  }
+  const pages = existsSync(web) ? walk(web).filter((path) => path.endsWith(".html")) : [];
+  for (const path of pages) add(relative(web, path), path);
+  checkWeb(pages, bundled?.names ?? []);
   if (code === null && written.size === 1) {
     throw new BuildError("src/main.ts が export する関数も、写す file も無い");
   }

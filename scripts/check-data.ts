@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { parseRegistry, REGISTRY_PATH, RegistryError, SOURCE_PATH } from "../plugins/gas-clasp/src/library/registry.ts";
+import { parseRegistered, REGISTERED_PATH, RegisteredError } from "../plugins/gas-clasp/src/page/registered.ts";
 import { compareVersions, PLUGIN_ROOT, readPluginVersion } from "../plugins/gas-clasp/src/shared/versions.ts";
 import { sha256 } from "../plugins/gas-clasp/src/workspace/claude-md.ts";
 import { isRecord } from "../plugins/gas-clasp/templates/workspace/tools/ledger.ts";
@@ -15,6 +16,7 @@ export interface DataFile {
 }
 export interface DataFacts {
   readonly registry: DataFile;
+  readonly pages: DataFile;
   readonly source: string;
   readonly pluginVersion: string;
   readonly basePluginVersion: string | null;
@@ -28,12 +30,18 @@ export function findDataProblems(facts: DataFacts): string[] {
     if (!(error instanceof RegistryError)) throw error;
     problems.push(...error.problems);
   }
+  try {
+    parseRegistered(facts.pages.text);
+  } catch (error) {
+    if (!(error instanceof RegisteredError)) throw error;
+    problems.push(...error.problems);
+  }
   if (sha256(facts.registry.text) !== parseSource(facts.source).sha256) {
     problems.push(
       `${facts.registry.name} が source.json の hash と違う。写しは手で直さず、import-registry.ts で取り込む`,
     );
   }
-  const changed = [facts.registry].filter((file) => file.base !== null && file.base !== file.text);
+  const changed = [facts.registry, facts.pages].filter((file) => file.base !== null && file.base !== file.text);
   if (
     changed.length > 0 &&
     facts.basePluginVersion !== null &&
@@ -58,6 +66,11 @@ function main(argv: readonly string[]): number {
       name: "tested-gas-libraries.json",
       text: readFileSync(REGISTRY_PATH, "utf8"),
       base: ref ? show(ref, REGISTRY_PATH) : null,
+    },
+    pages: {
+      name: "registered.json",
+      text: readFileSync(REGISTERED_PATH, "utf8"),
+      base: ref ? show(ref, REGISTERED_PATH) : null,
     },
     source: readFileSync(SOURCE_PATH, "utf8"),
     pluginVersion: readPluginVersion(),

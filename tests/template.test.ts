@@ -10,6 +10,8 @@ import { chmodSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { PLUGIN_ROOT } from "../plugins/gas-clasp/src/shared/versions.ts";
 import { createService } from "../plugins/gas-clasp/src/workspace/service.ts";
+import { shareCode } from "../plugins/gas-clasp/src/workspace/shared.ts";
+import { addWeb } from "../plugins/gas-clasp/src/workspace/web.ts";
 import { createWorkspace } from "../plugins/gas-clasp/src/workspace/workspace.ts";
 import { runCommand } from "../plugins/gas-clasp/templates/workspace/tools/clasp.ts";
 import { findVersionProblems, type VersionFacts } from "../scripts/check-versions.ts";
@@ -62,9 +64,12 @@ test("clasp の版だけを変える → plugin の版を上げるよう示す",
 test("雛形から作った作業 folder → Node の無い環境で bun run check が通り、誤りがあるサービスの名前が出る", async () => {
   const root = tempDir();
   createWorkspace(root);
-  const deps = { clasp: fakeClasp().run, now: () => NOW, timeZone: "Asia/Tokyo" };
+  const clasp = fakeClasp();
+  clasp.scriptIds.push(`1${"C".repeat(56)}`);
+  const deps = { clasp: clasp.run, now: () => NOW, timeZone: "Asia/Tokyo" };
   await createService(root, NEW_SERVICE, deps);
   await createService(root, { ...NEW_SERVICE, id: "stock", name: "在庫" }, deps);
+  addWeb(root, "daily-sales");
   const run = (args: readonly string[], cwd: string) =>
     runCommand([process.execPath, ...args], { cwd, timeoutMs: 170_000 });
   expect((await run(["install"], root)).code).toBe(0);
@@ -78,5 +83,27 @@ test("雛形から作った作業 folder → Node の無い環境で bun run che
   expect(broken.code).not.toBe(0);
   expect(broken.stdout).toMatch(/stock check: .*error/);
   expect(broken.stdout).not.toMatch(/daily-sales check: .*error/);
+
+  // 共通の処理の引数を変えると、使っているサービスの検査だけが落ちる (FR-097)。
+  put(join(root, "apps/stock/src/setup.ts"), "export const setupMessage = (now: Date): string => now.toISOString();\n");
+  put(join(root, "apps/stock/src/setup.test.ts"), "export {};\n");
+  await createService(root, { ...NEW_SERVICE, id: "orders", name: "発注" }, deps);
+  shareCode(root, "mail", ["stock", "orders"]);
+  put(join(root, "shared/mail/index.ts"), "export const subject = (name: string): string => name;\n");
+  for (const id of ["stock", "orders"]) {
+    put(
+      join(root, `apps/${id}/src/main.ts`),
+      'import { subject } from "@shared/mail";\n\nexport function send(): void {\n  console.log(subject("在庫"));\n}\n',
+    );
+  }
+  expect((await run(["install"], root)).code).toBe(0);
+  const shared = await run(["run", "check"], root);
+  expect({ code: shared.code, output: shared.code === 0 ? "" : shared.stdout }).toEqual({ code: 0, output: "" });
+  put(join(root, "shared/mail/index.ts"), "export const subject = (name: number): string => String(name);\n");
+  const changed = await run(["run", "check"], root);
+  expect(changed.code).not.toBe(0);
+  expect(changed.stdout).toMatch(/stock check: .*error/);
+  expect(changed.stdout).toMatch(/orders check: .*error/);
+  expect(changed.stdout).not.toMatch(/daily-sales check: .*error/);
   rmSync(root, { recursive: true, force: true });
 }, 180_000);

@@ -443,7 +443,9 @@ test("取込みの要約 → 増えた行と変わった行と外れた行を分
 test("写しを 1 文字変える・版を上げない → 検査が落ちる", () => {
   const text = JSON.stringify({ schemaVersion: 1, libraries: [ROW] });
   const source = JSON.stringify({ repository: "a/b", tag: "v1.1", commit: "c", sha256: sha256(text) });
+  const pages = { name: "p", text: '{"schemaVersion":1,"pages":[]}', base: null };
   const facts = {
+    pages,
     registry: { name: "r", text, base: "{}" },
     source,
     pluginVersion: "0.2.1",
