@@ -7,13 +7,16 @@ Google Apps Script (GAS) を clasp で手元から開発する環境は、runtim
 - **主な利用者**: Bun・Node・npm・clasp を使ったことのない初学者。
 - **配布者**: plugin の作者。個人の marketplace repo で配布し、保守する。
 - **採用の経緯**: 6 案を採点して D 案 (plugin 化) を採用した (decision ledger `did=8926e215`、87 点)。toolchain は Bun を中心とする構成を採用した (`did=00463671`、85 点。構成は [toolchain.md](../../../design/toolchain.md) を参照)。
-- **アプリとの接続**: スプレッドシートなどのアプリへは、user 本人の権限で MCP 接続させる。設定の持たせ方は [mcp-connections.md](../../../design/mcp-connections.md) で決めた (`did=e6b0adc2`)。MCP の無いアプリは、公開済みの GAS library を user の project に追加して使わせる (DR-003、`did=3089f030`)。
+- **アプリとの接続**: スプレッドシートなどのアプリへは、user 本人の権限で MCP 接続させる。設定の持たせ方は [mcp-connections.md](../../../design/mcp-connections.md) で決めた (`did=e6b0adc2`)。MCP の無いアプリは、公開済みの GAS library を user の project に追加して使わせる (DR-003、`did=3089f030`)。公式 connector の無い Google アプリは、任意の経路として `gwscli` で接続する (DR-005)。
+- **clasp の認証**: clasp の既定の OAuth client が 2027-03-01 に無効になるので、user 自身の OAuth client で login する ([toolchain.md](../../../design/toolchain.md) の DR-004、`did=0a7675e4`)。
 
 **Constraints:**
 
 - clasp は Bun の上で動かす。clasp 3.3.0 の `engines.node` は `>=20.0.0` だが、Bun 1.4.4 の上でも `--version` と `show-authorized-user` が Node と同じ結果を返した。Bun 上の `clasp push` は未検証である。
 - clasp 3 系は TypeScript を変換しないので、TS の project は push の前に別途 build する。
 - `clasp login` は browser の OAuth で承認する。Claude は password を入力しない。
+- clasp に同梱された既定の OAuth client は、2027-03-01 に無効になる。login には、user の Google Cloud project に作った Desktop app の OAuth client の JSON を `--creds` で渡す。
+- clasp の版は npm にある版から選ぶ。2026-12-29 の時点で npm の最新は 3.4.1 で、GitHub に release がある 3.5.0 は npm に無い。
 - Apps Script API の有効化は、user が https://script.google.com/home/usersettings で toggle を押して行う。
 
 ## Scope
@@ -25,6 +28,8 @@ Google Apps Script (GAS) を clasp で手元から開発する環境は、runtim
 - macOS と Windows での Bun の導入。
 - TypeScript を既定とする project の雛形の生成と、build してから push する流れ。
 - 個人の marketplace repo での配布。
+- clasp の login に使う、user 自身の OAuth client の作成の案内 (設計は [toolchain.md](../../../design/toolchain.md) の DR-004)。
+- 公式 connector の無い Google アプリ (Chat・Tasks・連絡先) への、`gwscli` による任意の接続の案内 (設計は [mcp-connections.md](../../../design/mcp-connections.md) の DR-005)。
 - スプレッドシートなどのアプリへの、user 本人の権限での MCP 接続の案内 (設計は [mcp-connections.md](../../../design/mcp-connections.md))。
 - MCP の無いアプリ向けに公開された GAS library (例: マネーフォワード クラウド請求書の [mf-invoice-api](https://github.com/wywy-llc/mf-invoice-api)) の、user の project への追加と初期設定の案内 (設計は [mcp-connections.md](../../../design/mcp-connections.md) の DR-003)。
 
@@ -42,8 +47,8 @@ Google Apps Script (GAS) を clasp で手元から開発する環境は、runtim
 
 | Phase   | Goal                                        | Exit Criteria                                                                        |
 | ------- | ------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Phase 1 | macOS で skill・doctor・`/gas-setup` が動く | 新しい macOS の user で、手操作が 3 回以下のまま `clasp push` が成功する             |
-| Phase 2 | SessionStart hook と Windows への対応、JS の雛形 (FR-022)、GAS library の追加 (FR-040〜FR-044) | Windows 11 で Phase 1 と同じ判定が通り、GAS 以外の folder では hook が何も出力せず、雛形の project で mf-invoice-api を追加した後の `bun run push` が exit 0 で終わる |
+| Phase 1 | macOS で skill・doctor・`/gas-setup` が動く | 新しい macOS の user で、手操作が 4 回以下のまま `clasp push` が成功する             |
+| Phase 2 | SessionStart hook と Windows への対応、JS の雛形 (FR-022)、GAS library の追加 (FR-040〜FR-044)、`gwscli` の任意の接続 (FR-050・FR-051) | Windows 11 で Phase 1 と同じ判定が通り、GAS 以外の folder では hook が何も出力せず、雛形の project で mf-invoice-api を追加した後の `bun run push` が exit 0 で終わる |
 | Phase 3 | marketplace repo での配布                   | 別の環境で marketplace を追加して install でき、Phase 1 の判定が通る                 |
 
 ## Functional Requirements
@@ -63,7 +68,7 @@ Google Apps Script (GAS) を clasp で手元から開発する環境は、runtim
 | FR-010 | WHEN doctor を実行した場合                                            | doctor は Bun・clasp・login・Apps Script API・project の file・build の 6 段をこの順に検査し、段ごとに pass・fail・skip のどれかを 1 行で出し、fail が 1 つでもあれば非 0 で終了しなければならない | P0       | Phase 1 | —       | 6 段の行と exit code が出力に揃う                           |
 | FR-011 | IF Bun が無いか、plugin が固定した版より古い場合 THEN                 | doctor は OS に合う導入手段 (macOS は Homebrew か公式の install script、Windows は winget か公式の PowerShell script) を示し、user が承認した後に固定した版以上の Bun を入れなければならない       | P0       | Phase 1 | FR-010  | 導入した後の `bun --version` が固定した版以上を返す         |
 | FR-012 | IF clasp が無いか、plugin が固定した版と違う場合 THEN                 | doctor は plugin が固定した版の clasp を雛形の devDependencies に入れ、`bun x clasp` で使える状態にしなければならない                                                                              | P0       | Phase 1 | FR-011  | `bun x clasp --version` が固定した版を返す                  |
-| FR-013 | IF clasp の認証情報が無いか無効である場合 THEN                        | doctor は `clasp login` を起動し、user が browser で承認するまで待たなければならない                                                                                                               | P0       | Phase 1 | FR-012  | 承認した後の再検査で login の段が pass になる               |
+| FR-013 | IF clasp の認証情報が無いか無効である場合、または既定の OAuth client で login している場合 THEN | doctor は、使える OAuth client の JSON が無ければ Google Cloud の personal mode の画面を開いて Desktop app の client の作成と Apps Script API・Drive API の有効化を案内し、JSON の path を受け取って `clasp login --creds <path>` を起動し、user が browser で承認するまで待たなければならない | P0       | Phase 1 | FR-012  | 承認した後の再検査で `show-authorized-user --json` の `clientType` が `user-provided` になり、login の段が pass になる |
 | FR-014 | IF Apps Script API が無効である場合 THEN                              | doctor は設定 page の URL と押す toggle を示し、user が有効にした後に API の段を検査し直さなければならない                                                                                         | P0       | Phase 1 | FR-013  | 有効にした後の再検査で API の段が pass になる               |
 | FR-015 | IF project の file (`.clasp.json`・`appsscript.json`) が無い場合 THEN | doctor は新規に作るか既存の scriptId を clone するかを user に選ばせ、TypeScript を既定とする雛形を生成しなければならない                                                                          | P0       | Phase 1 | FR-014  | 雛形の生成後に project の段が pass になる                   |
 | FR-016 | WHEN doctor を再び実行した場合                                        | doctor は pass 済みの段の状態を変えずに、fail の段から修正を続けなければならない                                                                                                                   | P0       | Phase 1 | FR-010  | 全段 pass の状態で 2 回実行しても、file の変更が 0 件である |
@@ -87,6 +92,13 @@ Google Apps Script (GAS) を clasp で手元から開発する環境は、runtim
 | FR-043 | WHEN library を追加した場合 | skill は catalog の資料 (llms.txt から辿る全文、無ければ README) を読み、アプリ側での client の登録 (redirect URI は利用者側の scriptId から作る・資料が指定する認証方式)・Script Properties に置く key と設定画面の場所・top-level に置く callback 関数を案内しなければならない | P1 | Phase 2 | FR-040 | mf-invoice-api の追加の後に、利用者側の scriptId を含む redirect URI・`CLIENT_SECRET_POST`・`CLIENT_ID`・`CLIENT_SECRET`・`mfCallback` が案内に出る |
 | FR-044 | WHEN 同じ libraryId の行がある project で `add-library` を再び実行した場合 | `add-library` は行を増やしてはならない。既存の版が最新と違う時は、今の版と最新の版を示し、user が更新を頼んだ時だけ版を書き換えなければならない | P1 | Phase 2 | FR-040 | 2 回実行した後の `dependencies.libraries` に同じ libraryId の行が 1 つだけあり、更新を頼まない実行では版が変わらない |
 
+### gwscli の任意の接続 (P2)
+
+| ID     | EARS Pattern | Requirement | Priority | Phase   | Depends | Acceptance Criteria |
+| ------ | ------------ | ----------- | -------- | ------- | ------- | ------------------- |
+| FR-050 | WHEN user が `connectors.md` で P4 とされたアプリを使いたいと依頼した場合 | skill は `gwscli` の有無と login を確かめ、足りなければ公式の手順の URL を示し、user が承認した後に導入して、読取りだけの権限での login を案内しなければならない | P2 | Phase 2 | FR-013 | 「Google Tasks の一覧を見たい」とだけ頼んだ session で、導入の承認を求め、login の後に `gwscli auth status` が Tasks の読取りの権限を示す |
+| FR-051 | WHERE user が P4 のアプリを依頼していない場合 | plugin は `gwscli` の導入も案内もしてはならない | P2 | Phase 2 | FR-050 | 環境構築だけを頼んだ session の出力に `gwscli` が出ない |
+
 ### 配布 (P1)
 
 | ID     | EARS Pattern                                                        | Requirement                                                                      | Priority | Phase   | Depends        | Acceptance Criteria                             |
@@ -98,8 +110,8 @@ Google Apps Script (GAS) を clasp で手元から開発する環境は、runtim
 
 | ID     | The system SHALL NOT...                                                        | Reason                                          | Severity |
 | ------ | ------------------------------------------------------------------------------ | ----------------------------------------------- | -------- |
-| NR-001 | Google の password・OAuth token と、library が使う Client Secret を入力・表示・記録しない | 認証情報の漏洩を防ぐため                        | Critical |
-| NR-002 | user の承認なしに OS へ software (Bun・Homebrew・winget の package) を入れない | 初学者の端末の状態を勝手に変えないため          | High     |
+| NR-001 | Google の password・OAuth token と、library が使う Client Secret を入力・表示・記録しない。OAuth client の JSON と `~/.clasprc.json` は path だけを扱い、中身を出力せず、project の folder に写さない | 認証情報の漏洩を防ぐため                        | Critical |
+| NR-002 | user の承認なしに OS へ software (Bun・Homebrew・winget の package・`gwscli`) を入れない | 初学者の端末の状態を勝手に変えないため          | High     |
 | NR-003 | 既存の `.clasp.json`・`appsscript.json`・source file を上書きしない。ただし FR-040・FR-044 の `dependencies.libraries` の 1 行の追加と、user が承認した版の更新・`rootDir` の書き換え (FR-020 の Edge Case) は除き、他の key は保つ | user の code と script の紐付けを失わせないため | High     |
 | NR-004 | GAS の project ではない folder で、hook が出力を出さない                       | 他の作業の context を汚さないため               | High     |
 
@@ -107,7 +119,7 @@ Google Apps Script (GAS) を clasp で手元から開発する環境は、runtim
 
 | Category        | Requirement                                                  | Metric                                                        | Priority |
 | --------------- | ------------------------------------------------------------ | ------------------------------------------------------------- | -------- |
-| Usability       | 環境構築 (FR-010〜FR-021) の user の手操作を login・API の有効化・Bun の導入承認に限る。GAS library の初期設定 (FR-043 の client の登録・Script Properties・初回の OAuth の sign-in) の手操作は数に含めず、FR-043 の案内で手順を示す | 初学者 3 名の試行で、環境構築の手操作が 1 人あたり 3 回以下 | P0       |
+| Usability       | 環境構築 (FR-010〜FR-021) の user の手操作を Bun の導入承認・OAuth client の作成 (Google Cloud の画面での API の有効化を含む)・login・Apps Script API の toggle に限る。GAS library の初期設定 (FR-043 の client の登録・Script Properties・初回の OAuth の sign-in) の手操作は数に含めず、FR-043 の案内で手順を示す | 初学者 3 名の試行で、環境構築の手操作が 1 人あたり 4 回以下 | P0       |
 | Performance     | hook の検査は network に触れずに終える                       | 1 回あたり 2 秒以下                                           | P1       |
 | Compatibility   | 対象の環境で動く                                             | macOS 14 以上・Windows 11、Bun は plugin が固定した版以上     | P0       |
 | Maintainability | 検査と修正の実装を 1 つにし、skill・hook・command が共有する | doctor の実装が 1 か所                                        | P1       |
@@ -119,6 +131,10 @@ Google Apps Script (GAS) を clasp で手元から開発する環境は、runtim
 | ----------- | ------------------------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------- | -------- |
 | FR-013      | login の token が期限切れか取り消されている            | IF 認証 error が返った場合 THEN                               | login の段を fail と出し、`clasp login` を案内する                  | P0       |
 | FR-013      | 複数の Google アカウントで login している              | IF login した account と使いたい account が違う場合 THEN      | login 中の account 名を示し、切り替えるかを user に問う             | P1       |
+| FR-013 | 既定の OAuth client で login 済みである | IF `clientType` が `google-provided` である場合 THEN | login の段を fail と出し、既定の client が 2027-03-01 に無効になることと、自分の client で login し直す手順を示す | P0 |
+| FR-013 | 組織の管理者が Google Cloud project の作成を禁じている | IF `resourcemanager.projects.create` の権限の error が出た場合 THEN | 管理者に project の作成の許可か OAuth client の発行を頼む必要があると示し、doctor を止める | P1 |
+| FR-013 | 指定した JSON が Desktop app の client ではない | IF clasp が JSON の形式の error で終わった場合 THEN | 中身を表示せずに、Desktop app の client を作り直す手順を示す | P1 |
+| FR-013 | client を作った account と login した account が違う | IF `client_user_mismatch` の error が出た場合 THEN | personal mode の client は作った本人しか使えないと示し、同じ account で login し直すよう案内する | P1 |
 | FR-014      | Workspace の管理者が Apps Script API を禁じている      | IF toggle を有効にできない場合 THEN                           | 管理者への依頼が要ると示し、doctor を止める                         | P1       |
 | FR-011      | Bun がすでに別の手段で入っている                       | IF 既存の Bun が固定した版より古い場合 THEN                   | `bun upgrade` を提案する                                            | P1       |
 | FR-012      | Bun 上の clasp が非互換の error を出す                 | IF `bun x clasp` が Node では出ない error で終わった場合 THEN | Node で clasp を動かす経路へ切り替え、Node の導入を user に提案する | P1       |
@@ -152,7 +168,7 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | FR-031      | [TBD:plugin作者] 版を上げる commit を見る                | clasp の版の変更が含まれる |
 | FR-011      | `bun --version`                                          | 固定した版以上             |
 | FR-012      | `bun x clasp --version`                                  | 固定した版                 |
-| FR-013      | `bun x clasp show-authorized-user`                       | login 中の account 名      |
+| FR-013      | `bun x clasp show-authorized-user --json`                | `clientType` が `user-provided` で、`email` がある |
 | FR-016      | [TBD:plugin作者] doctor を 2 回実行して git の差分を見る | 2 回目の差分が 0 件        |
 | FR-021      | `bun run push`                                           | exit 0                     |
 | FR-023 | [TBD:plugin作者] push の後に Claude in Chrome で script editor を開く | 関数一覧と実行結果が読める |
@@ -162,6 +178,8 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | FR-042 | `bun run check` | exit 0 |
 | FR-043 | [TBD:plugin作者] skill の案内を eval で確かめる | Script Properties の key・redirect URI・callback 関数が出る |
 | FR-044 | [TBD:plugin作者] `add-library` を 2 回実行して manifest を見る | 同じ libraryId の行が 1 つで、更新を頼まない実行では版が変わらない |
+| FR-050 | [TBD:plugin作者] skill の案内を eval で確かめ、login の後に `gwscli auth status` を打つ | 導入の承認を求め、読取りの権限が示される |
+| FR-051 | [TBD:plugin作者] 環境構築だけを頼む eval を走らせる | 出力に `gwscli` が出ない |
 
 ## Code Anchors
 
@@ -181,6 +199,7 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | FR-030                                 | [TBD:plugin作者] | plugin と marketplace の manifest (L1・L2) | add      |
 | FR-040, FR-041, FR-042, FR-044 | [TBD:plugin作者] | `add-library` (L10、mcp-connections.md の M4) | add |
 | FR-040, FR-043 | [TBD:plugin作者] | P3 の catalog と案内の skill (mcp-connections.md の M2・M3) | add |
+| FR-050, FR-051 | [TBD:plugin作者] | P4 の catalog と案内の skill (mcp-connections.md の M2・M3) | add |
 
 ## Glossary
 
@@ -194,6 +213,9 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | GAS library | 他の GAS project から script ID と版番号を指定して読み込める GAS の project である。版番号は GitHub の release tag とは別の整数である |
 | llms.txt    | site の直下 (か subpath) に置く、LLM 向けの資料の索引である。全文を同じ dir の `llms-full.txt` に置く慣習がある |
 | catalog     | `connectors.md` (mcp-connections.md の M2) の P3 の行。library ごとに scriptId・userSymbol・型の npm 名・資料の URL だけを持つ |
+| OAuth client | Google Cloud の project に登録する、login を求めるアプリの識別情報である。Client ID と Client Secret を JSON で受け取る |
+| personal mode | Google Cloud の project の種類の 1 つ。作った本人だけが使える OAuth client を、アプリの審査なしで作れる |
+| gwscli      | Google 公式の Workspace CLI。Gmail・Chat・Tasks などを terminal から操作する。Apps Script には対応していない |
 | TS          | TypeScript                                                                                |
 
 ## Dependencies
@@ -202,6 +224,7 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | ----------------------------------------- | ---------------------------------- | ------------------------------------------ |
 | npm registry                              | clasp・Biome・型定義を入れられない | 失敗を示し、時間を置いた再実行を案内する   |
 | Google OAuth                              | login できない                     | login の段を fail と出し、再実行を案内する |
+| Google Cloud の personal mode の画面 | OAuth client を作れない | Google Cloud で OAuth の同意画面と Desktop app の client を手で作る手順を示す |
 | Apps Script API                           | push できない                      | API の段を fail と出し、有効化を案内する   |
 | Homebrew / 公式 install script (macOS)    | Bun を入れられない                 | Bun の公式 site の導入手順の URL を示す    |
 | winget / 公式 PowerShell script (Windows) | Bun を入れられない                 | Bun の公式 site の導入手順の URL を示す    |
@@ -215,9 +238,12 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 - 初学者は Google アカウントを持ち、browser で login できる。
 - 初学者は Chrome に Claude in Chrome の拡張機能を入れ、Claude デスクトップと接続できる。
 - 初学者の端末には、Homebrew か winget で software を入れる権限がある。
+- 初学者の account で、Google Cloud の project を作れる。
 
 ## Open Questions
 
+- personal mode の OAuth client で `clasp login --creds` と `clasp push` が成功するか — Owner: [TBD:plugin作者]
+- Google の Workspace AI Tools Addendum (2027-02-01 に発効し、AI agent に Google の MCP の利用を求める) が、Claude が clasp で Apps Script API を呼ぶ使い方に及ぶか — Owner: [TBD:plugin作者]
 - Apps Script API が無効であることを、clasp の error 文以外で検出する手段 — Owner: [TBD:plugin作者]
 - Bun 上の `clasp push` が成功するか (試験用の GAS project で `bun x clasp push` を実行して確かめる) — Owner: [TBD:plugin作者]
 - build が生成する trigger 関数の stub が、script editor の関数一覧と `onOpen` の実行で効くか (push の後の Chrome での検証で確かめる) — Owner: [TBD:plugin作者]
