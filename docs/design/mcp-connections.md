@@ -1,6 +1,6 @@
 # gas-clasp-claude-plugin の MCP 接続の設計
 
-要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にあり、toolchain と GAS library の追加方式 (DR-008)・確認済みの library の一覧 (DR-009)・「使える」の基準 (DR-011) は [toolchain.md](toolchain.md) にある。本書は、スプレッドシートなどの各種アプリへ user 本人の権限で接続させるために、plugin にどの設定を持たせるかを決める。接続には MCP のほか、アプリ用の GAS library を使う経路 (P3) と、Google 公式の CLI を使う経路 (DR-005) を含める。
+要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にあり、toolchain と GAS library の追加方式 (DR-008)・GAS 図鑑 (`tested-gas-libraries.json`。DR-009)・「使える」の基準 (DR-011)・GAS 図鑑の更新の仕組み (DR-016・DR-017)・3 つの repo の分担 (DR-018) は [toolchain.md](toolchain.md) にある。本書は、スプレッドシートなどの各種アプリへ user 本人の権限で接続させるために、plugin にどの設定を持たせるかを決める。接続には MCP のほか、アプリ用の GAS library を使う経路 (P3) と、Google 公式の CLI を使う経路 (DR-005) を含める。
 
 接続の案内の対象は主の利用者 (初学者) で、実装は Phase 4 とする (plugin-spec.md の DR-006・DR-007)。P3 で使う library の追加だけは、Phase 2 で動く。
 
@@ -52,7 +52,7 @@
 
 **DR-008 に引き継いだもの:** manifest を script が書くこと、版を `list-versions` で決めること、初期設定の手順を library 側の資料から読むことは変えない。catalog は、追加の条件から補助の情報に変えた。
 
-**補足 (2026-12-29):** catalog の値は `connectors.md` から `verified.json` ([toolchain.md](toolchain.md) の DR-009) へ移し、動作を確かめた library だけを載せる。
+**補足 (2026-12-29):** catalog の値は `connectors.md` から `tested-gas-libraries.json` ([toolchain.md](toolchain.md) の DR-009) へ移し、正本を GAS 図鑑の repo (同書の DR-018) に置いて、動作を確かめた library だけを載せる。
 
 ## DR-005: 公式 connector の無い Google アプリは、任意の経路として gwscli で接続する
 
@@ -80,7 +80,7 @@ Sheets・Docs・Slides・Drive は P1 のままとする。公式 connector と 
 |--|--|--|--|--|
 | P1 | claude.ai の公式 connector | Google Sheets・Docs・Slides・Drive など、公式 connector のあるアプリ | user が connector の設定画面で有効にし、自分のアカウントで sign-in する | 必要な connector の名前の一覧だけ |
 | P2 | plugin の `.mcp.json` の remote MCP | 公式 connector の無いアプリ | 初回に user が MCP の認証の画面で OAuth の sign-in をする | server の `type: "http"` と `url` だけ |
-| P3 | user の GAS project に追加する GAS library | P1 も P2 も無く、GAS library があるアプリ | library の手順に従い、user がアプリ側で client を登録して Client ID と Client Secret を発行し、自分の GAS project の設定画面 (plugin-spec.md の DR-014) で Script Properties に置き、初回の実行で OAuth の sign-in をする | アプリの名前と、`verified.json` の library の `id` だけ (下の「確かめる library を選ぶ条件」)。`verified.json` に無い library は、user が渡した scriptId で追加する |
+| P3 | user の GAS project に追加する GAS library | P1 も P2 も無く、GAS library があるアプリ | library の手順に従い、user がアプリ側で client を登録して Client ID と Client Secret を発行し、自分の GAS project の設定画面 (plugin-spec.md の DR-014) で Script Properties に置き、初回の実行で OAuth の sign-in をする | アプリの名前と、`tested-gas-libraries.json` の library の `id` だけ (下の「確かめる library を選ぶ条件」)。`tested-gas-libraries.json` に無い library は、user が渡した scriptId で追加する |
 | P4 | user の端末に入れる `gwscli` | 公式 connector の無い Google アプリ (Chat・Tasks・連絡先) | user が DR-004 の project で要る service を有効にし、agent 用の OAuth client を登録して、browser で sign-in する | service の名前と公式の手順の URL だけ |
 
 ## plugin の file
@@ -88,10 +88,10 @@ Sheets・Docs・Slides・Drive は P1 のままとする。公式 connector と 
 | id | path | 役割 |
 |--|--|--|
 | M1 | `plugins/gas-clasp/.mcp.json` | P2 の server を、`{"mcpServers": {"<名前>": {"type": "http", "url": "<url>"}}}` の形で定義する。`headers` と環境変数の token は書かない |
-| M2 | `plugins/gas-clasp/connectors.md` | アプリごとに、P1〜P4 のどれで接続するか、必要な connector の名前と有効化の手順を 1 行ずつ書く。P3 の行は `verified.json` の library の `id` だけを持ち、scriptId・版・資料の URL を写さない。同じ値を 2 つの file に置くと片方だけ古くなるためである。確認の済んでいない library と私有 library の行は載せない (NR-005・NR-008)。P4 の行は service の名前と公式の手順の URL だけを持つ。skill と README はこの表を参照し、同じ一覧を他の file に複製しない |
+| M2 | `plugins/gas-clasp/connectors.md` | アプリごとに、P1〜P4 のどれで接続するか、必要な connector の名前と有効化の手順を 1 行ずつ書く。P3 の行は `tested-gas-libraries.json` の library の `id` だけを持ち、scriptId・版・資料の URL を写さない。同じ値を 2 つの file に置くと片方だけ古くなるためである。確認の済んでいない library と私有 library の行は載せない (NR-005・NR-008)。P4 の行は service の名前と公式の手順の URL だけを持つ。skill と README はこの表を参照し、同じ一覧を他の file に複製しない |
 | M3 | `plugins/gas-clasp/skills/connecting-apps/SKILL.md` | 依頼の対象アプリを M2 で引く。P1・P2 なら tool search で tool の有無を確かめ、無ければ P1 は connector の有効化、P2 は MCP の認証を案内する。P3 なら library の追加の skill ([toolchain.md](toolchain.md) の L11) に渡す。P4 なら `gwscli auth status` で login と権限を確かめ、足りなければ公式の手順で導入と login を案内する。導入は user の承認の後に行う |
 
-**サイトの MCP:** GAS Library Hub の今の MCP (`https://appscripthub.com/api/mcp`) は、M1 に入れず、skill からも呼ばない。library の情報は plugin に同梱した `verified.json` から読む (DR-009)。この MCP は、サイトの作り直しで終了する。
+**サイトの MCP:** GAS Library Hub の今の MCP (`https://appscripthub.com/api/mcp`) は、M1 に入れず、skill からも呼ばない。library の情報は plugin に同梱した `tested-gas-libraries.json` の写しから読む (DR-009・DR-018)。
 
 library を追加する script と skill は、[toolchain.md](toolchain.md) の L10〜L12 で定める。M2 の P3 の行は L11 も読むので、M2 だけは Phase 2 で P3 の行から作り、P1・P2・P4 の行は Phase 4 で足す。
 
@@ -105,7 +105,7 @@ P2 の server は、次をすべて満たすものだけを M1 に入れる。
 
 ## 確かめる library を選ぶ条件
 
-保守者は、次をすべて満たす library だけを動作の確認 (`verify-library`) にかける。この条件を満たすだけでは「使える」とせず、[toolchain.md](toolchain.md) の DR-011 の V1〜V4 が通ってから `verified.json` に載せる。library を追加できるかの条件にもしない。一覧に無い library も、scriptId を渡せば追加できる (FR-040)。
+GAS 図鑑の repo で動く更新の準備 ([toolchain.md](toolchain.md) の DR-016・DR-018) は、次をすべて満たす library だけを動作の確認 (`verify-library`) にかける。満たすかは Claude が repo と資料を読んで判定し、根拠の URL を PR に残す。保守者は承認の時にそれを見る。この条件を満たすだけでは「使える」とせず、DR-011 の V1〜V4 が通り、保守者が承認してから `tested-gas-libraries.json` に載せる。どの作者の library にも同じ条件を当てる。library を追加できるかの条件にもしない。GAS 図鑑に無い library も、scriptId を渡せば追加できる (FR-040)。
 
 - 公開の repo で code を確かめられ、その code が scriptId の library と対応すると README などに書かれている。
 - アプリへの認証は user の GAS project の中で行い、secret を plugin と Claude に渡さない。
@@ -122,12 +122,12 @@ P2 の server は、次をすべて満たすものだけを M1 に入れる。
 | A2 | Slack | P1 | 公式 connector がある (`https://mcp.slack.com/mcp`) |
 | A3 | Notion | P1 | 公式 connector がある (`https://mcp.notion.com/mcp`) |
 | A4 | kintone | 対象外 (2026-12-21 に user が除外) | registry に connector が無い。公式の [kintone/mcp-server](https://github.com/kintone/mcp-server) は手元で動く server で、username と password か API token を使い、OAuth に対応していない。そのため P2 の条件を満たさない |
-| A5 | マネーフォワード クラウド請求書 ([mf-invoice-api](https://github.com/wywy-llc/mf-invoice-api)) | P3 (2026-12-21 に対象に戻し、2026-12-29 から DR-008 の方式で追加する) | registry にマネーフォワードの connector は無い。GAS の library で、動作の確認はまだしていない。Phase 2 で最初に確かめ、通れば `verified.json` に載せる。載せる値は scriptId `1kAOHBDg2JgIT2rRNKIK_x1iERg0Q4IF1uulKs7Q_g8jAn_Y75906TtQ4`・userSymbol `MfInvoiceApi`・型の npm 名 `@wywyjp/mf-invoice-api-types`・資料 `https://wywy-llc.github.io/mf-invoice-api/llms.txt` である。初期設定は llms-full.txt にあり、MF アプリポータルで redirect URI と認証方式 `CLIENT_SECRET_POST` を指定して client を登録し、Script Properties に `CLIENT_ID` と `CLIENT_SECRET` を置き、top-level に `mfCallback` を定義し、redirect URI に利用者側の scriptId を使う |
+| A5 | マネーフォワード クラウド請求書 ([mf-invoice-api](https://github.com/wywy-llc/mf-invoice-api)) | P3 (2026-12-21 に対象に戻し、2026-12-29 から DR-008 の方式で追加する) | registry にマネーフォワードの connector は無い。GAS の library で、動作の確認はまだしていない。ほかの候補と同じ条件と順位で確かめ、通って承認されれば `tested-gas-libraries.json` に載せる。載せる値は scriptId `1kAOHBDg2JgIT2rRNKIK_x1iERg0Q4IF1uulKs7Q_g8jAn_Y75906TtQ4`・userSymbol `MfInvoiceApi`・型の npm 名 `@wywyjp/mf-invoice-api-types`・資料 `https://wywy-llc.github.io/mf-invoice-api/llms.txt` である。初期設定は llms-full.txt にあり、MF アプリポータルで redirect URI と認証方式 `CLIENT_SECRET_POST` を指定して client を登録し、Script Properties に `CLIENT_ID` と `CLIENT_SECRET` を置き、top-level に `mfCallback` を定義し、redirect URI に利用者側の scriptId を使う |
 | A6 | Google Chat | P4 (2026-12-29 に DR-005 で追加) | registry の検索に公式 connector が出ない。`gwscli` の `chat` で読取りと送信ができる |
 | A7 | Google Tasks | P4 (同上) | registry の検索に公式 connector が出ない。`gwscli` の `tasks` で一覧・作成・更新ができる |
 | A8 | Google の連絡先 (People API) | P4 (同上) | registry の検索に公式 connector が出ない。`gwscli` の `people` で検索ができる。組織の directory の検索には Google Workspace の account が要る |
 
-A1-A3 は P1 で接続できるので、M1 の `.mcp.json` に定義する server は 0 件である。P2 は、公式 connector の無いアプリを後で対象に加える時の経路として残す。A5 は、`verified.json` に載った後に P3 で追加する。A6-A8 は P4 で接続する。
+A1-A3 は P1 で接続できるので、M1 の `.mcp.json` に定義する server は 0 件である。P2 は、公式 connector の無いアプリを後で対象に加える時の経路として残す。A5 は、`tested-gas-libraries.json` に載った後に P3 で追加する。A6-A8 は P4 で接続する。
 
 ## 未決の事項
 

@@ -7,10 +7,10 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 - **環境構築**: 「GAS で〜したい」と頼むと、`clasp push` が成功する状態まで環境を整える。
 - **library の追加**: 社内の私有 library を含む任意の GAS library を、scriptId を渡すだけで追加する。型の無い library は、規約に沿って AI が `.d.ts` を作る。
 - **作りたい物の作成**: 依頼を聞き取り、確認済みの library を選んで code を書き、push・実行・配備の結果を画面で確かめる (DR-010)。
-- **page の URL からの構築**: 作り方を載せた page の URL を渡すと、plugin に登録した page であれば、user のアカウントに新しいスプレッドシートと GAS を作り、サンプルデータで動く所まで進める (DR-012)。page の例は、[取引先を名寄せする GAS の記事](https://wywy.jp/blogs/gas-spreadsheet-nayose) のように、Claude に渡す prompt・サンプルデータ・API キーの設定方法を載せたものである。この記事は、2026-12-29 の時点では登録していない。
+- **page の URL からの構築**: 作り方を載せた page の URL を渡すと、plugin に登録した page であれば、user のアカウントに新しいスプレッドシートと GAS を作り、サンプルデータで動く所まで進める (DR-012)。page の例は、問い合わせの表を要約して通知する GAS の作り方のように、Claude に渡す prompt・サンプルデータ・API キーの設定方法を載せたものである。どの作者の page も同じ条件で登録する。2026-12-29 の時点で登録した page は無い。
 - **複数のサービスの管理**: 作った物が増えても 1 つの作業 folder に置き、「売上メールの時刻を変えて」のように名前で頼めば、対象を見分けて直す。今あるサービスの一覧も示す (DR-015)。
 
-使い方を伝えるサイト [GAS Library Hub](https://appscripthub.com) は、本 plugin と役割を分ける。本 plugin が code を動かす所までと library の動作の確認を受け持ち、サイトは確認済みの library と依頼の仕方の説明を受け持つ (DR-009)。「使える library」とは、[toolchain.md](../../../design/toolchain.md) の DR-011 の条件を満たして `verified.json` に載る library だけを指す。
+本 plugin は、動作を確かめた library だけを載せる GAS 図鑑 (`tested-gas-libraries.json`) の repo と、使い方を伝えるサイト [GAS Library Hub](https://appscripthub.com) から役割を分ける。本 plugin は code を動かす所までを、GAS 図鑑の repo は library の動作の確認と GAS 図鑑の更新を、サイトは依頼の仕方の説明を受け持つ (DR-018)。「使える library」とは、[toolchain.md](../../../design/toolchain.md) の DR-011 の条件を満たして `tested-gas-libraries.json` に載る library だけを指す。
 
 利用者は次の 2 者で、優先順位を付ける (DR-006)。
 
@@ -20,7 +20,7 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 |副: 既存の GAS 開発者 (clasp の project をすでに持つ人)|私有 library の型が無い。既定の OAuth client の失効で login できなくなる|library の追加と型・login の移行だけ。project の道具と build の設定は変えない (FR-049)|
 
 - **配布者**: plugin の作者。個人の marketplace repo で配布し、保守する。
-- **採用の経緯**: 6 案を採点して D 案 (plugin 化) を採用した (decision ledger `did=8926e215`、87 点)。toolchain は Bun を中心とする構成を採用した (`did=00463671`、85 点)。2026-12-29 に構想を見直し、利用者 (DR-006)・Phase の順番 (DR-007)・library の追加方式 (DR-008) を決め直した。同じ日に、ゴールを「動く所まで届く」に広げ、サイトとの分担 (DR-009)・作りたい物の作成 (DR-010)・「使える」の基準 (DR-011) を決めた。さらに、page の URL からの構築 (DR-012)・道具の導入の承認 (DR-013)・API キーの設定 (DR-014) を足した。作った物が増えた時の管理の形 (DR-015) も決めた。
+- **採用の経緯**: 6 案を採点して D 案 (plugin 化) を採用した (decision ledger `did=8926e215`、87 点)。toolchain は Bun を中心とする構成を採用した (`did=00463671`、85 点)。2026-12-29 に構想を見直し、利用者 (DR-006)・Phase の順番 (DR-007)・library の追加方式 (DR-008) を決め直した。同じ日に、ゴールを「動く所まで届く」に広げ、GAS 図鑑の正本と同梱 (DR-009)・作りたい物の作成 (DR-010)・「使える」の基準 (DR-011) を決めた。続いて、GAS 図鑑を更新し続ける仕組み (DR-016、`did=8e27ecd6`、81 点) と、簡単な実行の担当 (DR-017、`did=a3fa2e19`、78 点) を決めた。最後に、plugin・GAS 図鑑・サイトを 3 つの repo に分けた (DR-018。user が 2 案から選んだ)。さらに、page の URL からの構築 (DR-012)・道具の導入の承認 (DR-013)・API キーの設定 (DR-014) を足した。作った物が増えた時の管理の形 (DR-015) も決めた。
 
 設計判断 (DR) の置き場所と、見直しの結果は次のとおりである。
 
@@ -34,13 +34,16 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 |DR-006|初学者を主、既存の GAS 開発者を副の利用者とする|本書の Decision Records|新設|
 |DR-007|配布を Phase 1、library を Phase 2 に置く|本書の Decision Records|新設|
 |DR-008|任意の library を scriptId で追加し、型は AI が規約に沿って作る|[toolchain.md](../../../design/toolchain.md)|新設|
-|DR-009|確認済みの library の一覧を plugin の repo に置き、サイトは build 時に読む|[toolchain.md](../../../design/toolchain.md)|新設|
+|DR-009|GAS 図鑑の正本を 1 file にし、plugin は同梱して手元で読む|[toolchain.md](../../../design/toolchain.md)|新設。正本の置き場所は DR-018 で改めた|
 |DR-010|作りたい物の作成を、同じ plugin の skill が最後まで受け持つ|本書の Decision Records|新設|
 |DR-011|「使える」を、追加・push・簡単な実行の証拠がある library に限る|[toolchain.md](../../../design/toolchain.md)|新設|
 |DR-012|page の URL からの構築は、plugin に登録した page だけに従う|[toolchain.md](../../../design/toolchain.md)|新設|
 |DR-013|道具の導入の承認を、最初の 1 回にまとめる|本書の Decision Records|新設|
 |DR-014|API キーは、user が GAS の設定画面で入れる|本書の Decision Records|新設|
 |DR-015|1 つの作業 folder に、作った物をサービスとして足していく|[toolchain.md](../../../design/toolchain.md)|新設|
+|DR-016|GAS 図鑑の更新の準備を保守者の Mac の定期実行に任せ、保守者は PR の承認だけを行う|[toolchain.md](../../../design/toolchain.md)|新設|
+|DR-017|簡単な実行 (V3) は Claude が試験用の account の Chrome で行い、人は証拠を見て承認する|[toolchain.md](../../../design/toolchain.md)|新設|
+|DR-018|plugin・GAS 図鑑・サイトを 3 つの repo に分ける|[toolchain.md](../../../design/toolchain.md)|新設|
 
 **Constraints:**
 
@@ -52,7 +55,7 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 - Apps Script API の有効化は、user が https://script.google.com/home/usersettings で toggle を押して行う。
 - GAS library を project に追加するには、その library の script に対する閲覧以上の権限が要る ([Google の説明](https://developers.google.com/apps-script/guides/libraries))。
 - AI が型を作るには library の source が要る。source は `clasp clone-script` で読み、読めない時は user が source か仕様を渡す。
-- 本 plugin の repo は、2026-12-29 に public にした。private に戻すと、repo を読めない人は marketplace から install できず、サイトの build も一覧を読めない。
+- 本 plugin の repo は、2026-12-29 に public にした。private に戻すと、repo を読めない人は marketplace から install できず、GAS 図鑑の repo も確認に使う release を取れない。
 
 ## Scope
 
@@ -71,7 +74,7 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 - 汎用の JavaScript library を GAS library として頼まれた時に、npm での導入を提案すること (DR-008)。
 - 既存の clasp project への、library の追加と login の移行 (DR-006)。
 - 作りたい物の聞取りから、library の選択・code の作成・push・実行の確認まで (DR-010)。対象は、スプレッドシートの自動化と、社内向けの Web サイト (GAS の Web アプリ) である。
-- 確認済みの library の一覧 `verified.json` と、それに載せるための確認の script (DR-009・DR-011)。
+- GAS 図鑑 (`tested-gas-libraries.json`) の写しの同梱と、GAS 図鑑の repo からの取込み (DR-009・DR-018)。GAS 図鑑の repo ができるまでは、その repo が受け持つ確認と更新の要件 (DR-011・DR-016・DR-017) も本書に置く。
 - 登録した page の URL からの、新しいスプレッドシートと GAS の構築。登録した page の一覧 `registered.json` と、それに載せるための確認の script を含む (DR-012)。
 - スプレッドシートなどのアプリへの、user 本人の権限での MCP 接続の案内 (DR-002)。
 - 公式 connector の無い Google アプリ (Chat・Tasks・連絡先) への、`gwscli` による任意の接続の案内 (DR-005)。
@@ -80,11 +83,12 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 
 - 既存の clasp project で業務の code を書くこと — Reason: 副の利用者には library の追加と login だけを届ける (DR-006)。project ごとに code の規約と build が違う。
 - 社外の不特定多数に公開する Web サイトの作成 — Reason: ゴールは社内の利用であり、公開には認証・負荷・個人情報の扱いの設計が別に要る。
-- 使い方の説明の page を plugin に持つこと — Reason: サイトの役割である (DR-009)。
-- 実行時にサイトの API や MCP から library の情報を取ること — Reason: サイトが止まると library を選べなくなり、外部の文が Claude の context に入る (DR-009 の C 案)。user が URL を渡した page を登録の内容と照合するための読取り (DR-012) は、これに含めない。
+- 使い方の説明の page を plugin に持つこと — Reason: サイトの役割である (DR-018)。
+- 実行時に GAS 図鑑の repo・サイトの API・MCP から library の情報を取ること — Reason: 届かない時に library を選べなくなり、外部の文が Claude の context に入る (DR-009 の C 案)。user が URL を渡した page を登録の内容と照合するための読取り (DR-012) は、これに含めない。
+- GAS 図鑑の正本・候補の一覧・収集・library の確認の script を plugin の repo に持つこと — Reason: GAS 図鑑の repo の役割である (DR-018)。
 - 既存の project の package manager・bundler・build・push の設定の変更 — Reason: 構成の組合せが多く、動いている project を壊す危険がある (DR-006 の C 案)。
 - 手元にすでにある clasp project を、作業 folder に取り込むこと — Reason: build と folder の構成の書き換えが要り、動いている project を壊す危険がある。既存の project には、今の場所のまま library の追加と login の移行だけを届ける (DR-006・FR-049)。
-- library の型を集めて plugin に同梱し、配り続けること — Reason: 個人では library の更新に追従できず、私有 library には届かない (DR-008)。`verified.json` が持つのは識別子と確認の記録であり、型は含まない。
+- library の型を集めて plugin に同梱し、配り続けること — Reason: 個人では library の更新に追従できず、私有 library には届かない (DR-008)。`tested-gas-libraries.json` が持つのは識別子と確認の記録であり、型は含まない。
 - GAS library の repo を clone して開発する支援 (npm・Node で build と deploy をする repo への doctor の対応) — Reason: user が対象を library を使う側に限った (2026-12-21)。型を作るために source を一時 dir へ読み込むことは、これに含めない。
 - 登録していない page の手順に従って構築すること — Reason: 悪意のある page の指示で、表の情報が外へ送られるのを防ぐため (DR-012)。
 - API キーを plugin が受け取る・登録する・一元管理すること — Reason: 複数の user で開発すると混乱するため (DR-014)。
@@ -101,7 +105,7 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 |Phase|Goal|Exit Criteria|
 |-|-|-|
 |Phase 1|macOS で環境構築が動き、marketplace から install できる (FR-001・FR-003・FR-010〜FR-017・FR-020・FR-021・FR-023・FR-030・FR-031・FR-090〜FR-092・FR-095)|新しい macOS の user が marketplace から plugin を install し、手操作が 4 回以下のまま `clasp push` が成功する。作業 folder には `apps/` の下のサービス 1 つと、台帳と `CLAUDE.md` がある|
-|Phase 2|macOS で任意の GAS library を追加できる。既存の project にも追加できる。library の動作を確かめて一覧に載せられる (FR-040〜FR-049・FR-060〜FR-063)|`verified.json` に mf-invoice-api を含む 1 件以上が載る。catalog に無い私有 library を scriptId で追加した後に、雛形の project では `bun run push` が exit 0 で終わり、npm で管理する既存の TypeScript project では型検査に新しい error が出ない|
+|Phase 2|macOS で任意の GAS library を追加できる。既存の project にも追加できる。library の動作を確かめて GAS 図鑑に載せられ、GAS 図鑑の更新の準備が自動で進む (FR-040〜FR-049・FR-060〜FR-069)。GAS 図鑑の repo は、`add-library` を持つ plugin の最初の release の後に作る|`tested-gas-libraries.json` に 1 件以上が載り、取込みの PR で plugin に同梱される。定期実行が作った PR 1 本を、保守者が Google の許可と承認の操作だけで GAS 図鑑に反映できる。GAS 図鑑に無い私有 library を scriptId で追加した後に、雛形の project では `bun run push` が exit 0 で終わり、npm で管理する既存の TypeScript project では型検査に新しい error が出ない|
 |Phase 3|macOS で、日本語の依頼から、スプレッドシートの自動化と社内 Web サイトが動く所まで届く。登録した page の URL からも構築できる (FR-070〜FR-078・FR-080〜FR-086)。2 つ目以降のサービスを足して管理できる (FR-093・FR-094・FR-096・FR-097)|GAS を書いたことのない人の依頼 1 件ずつで、表の自動化は関数の実行結果が表に出て、Web サイトは配備した URL の画面が開く。登録した page 1 件の URL を渡すと、新しいスプレッドシートと GAS ができ、サンプルデータで期待した結果が出る。2 つ目のサービスを足した後も、1 つ目の file と push 済みの code が変わらない|
 |Phase 4|Windows・SessionStart hook・JS の雛形・アプリへの接続に対応する (FR-002・FR-011 の Windows の部分・FR-022・FR-050〜FR-052)|Windows 11 で Phase 1〜Phase 3 の判定が通り、GAS 以外の folder では hook が何も出力しない|
 
@@ -152,7 +156,7 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 - 利点: Phase 1 と Phase 2 は macOS だけで確かめられる。
 - 欠点: Windows の利用者は、2027-03-01 までに本 plugin を使えない見込みである — Mitigation: Phase 4 までは、doctor が Windows に未対応であることを示して止まり、README に login の移行の手順の URL を載せる。
 
-**見直し (2026-12-29):** Phase 1 と Phase 2 の順番を維持し、作りたい物の作成 (DR-010) を Phase 3 に入れ、Windows・hook・JS の雛形・アプリへの接続を Phase 4 へ移した。library の選択は `verified.json` を前提とし、その一覧を作るには Phase 2 の `add-library` が要るので、作成は Phase 2 より前に置けない。Phase 2 にまとめる案は、作成の検証が詰まると library の追加の配布まで止まるので採らなかった。Windows などの後に置く案は、ゴールに届く時期が Windows の対応を待つことになるので採らなかった。登録した page の URL からの構築 (DR-012) も、作成の skill の実行と確認の手順を使うので、Phase 3 に置く。作業 folder の形 (DR-015) は Phase 1 で作る。後の Phase で変えると、利用者の folder を移すことになるためである。2 つ目以降のサービスの追加と管理は、作成の skill を使うので Phase 3 に置く。
+**見直し (2026-12-29):** Phase 1 と Phase 2 の順番を維持し、作りたい物の作成 (DR-010) を Phase 3 に入れ、Windows・hook・JS の雛形・アプリへの接続を Phase 4 へ移した。library の選択は `tested-gas-libraries.json` を前提とし、その GAS 図鑑を作るには Phase 2 の `add-library` が要るので、作成は Phase 2 より前に置けない。Phase 2 にまとめる案は、作成の検証が詰まると library の追加の配布まで止まるので採らなかった。Windows などの後に置く案は、ゴールに届く時期が Windows の対応を待つことになるので採らなかった。登録した page の URL からの構築 (DR-012) も、作成の skill の実行と確認の手順を使うので、Phase 3 に置く。作業 folder の形 (DR-015) は Phase 1 で作る。後の Phase で変えると、利用者の folder を移すことになるためである。2 つ目以降のサービスの追加と管理は、作成の skill を使うので Phase 3 に置く。
 
 ### DR-010: 作りたい物の作成を、同じ plugin の skill が最後まで受け持つ
 
@@ -257,27 +261,33 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 
 |ID|EARS Pattern|Requirement|Priority|Phase|Depends|Acceptance Criteria|
 |-|-|-|-|-|-|-|
-|FR-040|WHEN user が scriptId (か script の URL) を渡して library の追加を頼んだ場合、または `connectors.md` で P3 とされたアプリを使いたいと依頼した場合|skill は `add-library` を実行し、元の `appsscript.json` の `dependencies.libraries` に userSymbol・libraryId・解決した版・`developmentMode: false` を書かなければならない。library が公開か私有か、catalog にあるかを追加の条件にしてはならない。catalog に無い library を追加した時は、動作を確かめていない library であることを示す。userSymbol は user の指定、catalog の値、skill が示す案の順に決め、案を使う時は user に示す|P0|Phase 2|FR-013|catalog に無い私有 library の scriptId を渡した session で、manifest に libraryId の行が入る。「マネーフォワードの請求書を GAS から使いたい」とだけ頼んだ session では、libraryId `1kAOHBDg2JgIT2rRNKIK_x1iERg0Q4IF1uulKs7Q_g8jAn_Y75906TtQ4` の行が入る|
-|FR-041|WHEN `add-library` が版を解決する場合|library が catalog にあれば、`add-library` は確認済みの版 (`verified.libraryVersion`) を採らなければならない。catalog に無ければ、一時 dir で `clasp list-versions <scriptId> --json` を打って最大の版番号を採らなければならない。失敗した時は、catalog の資料にある `dependencies.libraries` の JSON の例の `"version"`、user が答えた版番号の順に採る。版を推測してはならない|P0|Phase 2|FR-040|catalog にある library では、新しい版が公開されていても確認済みの版が入る。manifest の `version` が整数の文字列で、GitHub の release tag (`v2.0.2` など) ではない。`list-versions` が失敗する私有 library では、user に版番号を尋ねる|
-|FR-042|WHERE catalog の行に型の npm 名がある場合|`add-library` はその package を devDependencies に入れ、`tsconfig.json` の `compilerOptions.types` に足さなければならない。`types` が無い時は、導入済みの `@types` の package を含めて作る。この場合は FR-045 の型の作成を行わない|P1|Phase 2|FR-040|mf-invoice-api の関数を呼ぶ code で型検査が通る|
-|FR-043|WHEN library を追加した場合|skill は、catalog か user が示した資料 (llms.txt から辿る全文、無ければ README) を読み、アプリ側での client の登録 (redirect URI は利用者側の scriptId から作る・資料が指定する認証方式)・Script Properties に置く key と設定画面の URL (FR-078)・top-level に置く callback 関数を案内しなければならない。資料が無い library では、source か仕様から読み取れた key と callback だけを示し、資料で確かめていないと書く|P1|Phase 2|FR-040|mf-invoice-api の追加の後に、利用者側の scriptId を含む redirect URI・`CLIENT_SECRET_POST`・`CLIENT_ID`・`CLIENT_SECRET`・`mfCallback` が案内に出る|
-|FR-044|WHEN 同じ libraryId の行がある project で `add-library` を再び実行した場合|`add-library` は行を増やしてはならない。既存の版が最新と違う時は、今の版と最新の版を示し、catalog にある library で最新の版が確認済みの版と違えば、最新の版は動作を確かめていないと示す。user が更新を頼んだ時だけ版を書き換えなければならない。版を書き換えた時は、AI が作った型を新しい版の source から作り直し、FR-047 の照合をやり直す|P1|Phase 2|FR-040|2 回実行した後の `dependencies.libraries` に同じ libraryId の行が 1 つだけあり、更新を頼まない実行では版が変わらない|
+|FR-040|WHEN user が scriptId (か script の URL) を渡して library の追加を頼んだ場合、または `connectors.md` で P3 とされたアプリを使いたいと依頼した場合|skill は `add-library` を実行し、元の `appsscript.json` の `dependencies.libraries` に userSymbol・libraryId・解決した版・`developmentMode: false` を書かなければならない。library が公開か私有か、GAS 図鑑にあるかを追加の条件にしてはならない。GAS 図鑑に無い library を追加した時は、動作を確かめていない library であることを示す。userSymbol は user の指定、GAS 図鑑の値、skill が示す案の順に決め、案を使う時は user に示す|P0|Phase 2|FR-013|GAS 図鑑に無い私有 library の scriptId を渡した session で、manifest に libraryId の行が入る。「マネーフォワードの請求書を GAS から使いたい」とだけ頼んだ session では、libraryId `1kAOHBDg2JgIT2rRNKIK_x1iERg0Q4IF1uulKs7Q_g8jAn_Y75906TtQ4` の行が入る|
+|FR-041|WHEN `add-library` が版を解決する場合|版が引数で渡されれば、その版を採らなければならない。どの場合も、決めた版と userSymbol を JSON で返し、`--fingerprint` では固定する clasp の版・`add-library`・雛形の hash を返す (DR-018)。版が渡されず、library が GAS 図鑑にあれば、`add-library` は確認済みの版 (`verified.libraryVersion`) を採らなければならない。GAS 図鑑に無ければ、一時 dir で `clasp list-versions <scriptId> --json` を打って最大の版番号を採らなければならない。失敗した時は、GAS 図鑑の資料にある `dependencies.libraries` の JSON の例の `"version"`、user が答えた版番号の順に採る。版を推測してはならない|P0|Phase 2|FR-040|GAS 図鑑にある library では、新しい版が公開されていても確認済みの版が入る。manifest の `version` が整数の文字列で、GitHub の release tag (`v2.0.2` など) ではない。`list-versions` が失敗する私有 library では、user に版番号を尋ねる|
+|FR-042|WHERE GAS 図鑑の行に型の npm 名がある場合|`add-library` はその package を devDependencies に入れ、`tsconfig.json` の `compilerOptions.types` に足さなければならない。`types` が無い時は、導入済みの `@types` の package を含めて作る。この場合は FR-045 の型の作成を行わない|P1|Phase 2|FR-040|mf-invoice-api の関数を呼ぶ code で型検査が通る|
+|FR-043|WHEN library を追加した場合|skill は、GAS 図鑑か user が示した資料 (llms.txt から辿る全文、無ければ README) を読み、アプリ側での client の登録 (redirect URI は利用者側の scriptId から作る・資料が指定する認証方式)・Script Properties に置く key と設定画面の URL (FR-078)・top-level に置く callback 関数を案内しなければならない。資料が無い library では、source か仕様から読み取れた key と callback だけを示し、資料で確かめていないと書く|P1|Phase 2|FR-040|mf-invoice-api の追加の後に、利用者側の scriptId を含む redirect URI・`CLIENT_SECRET_POST`・`CLIENT_ID`・`CLIENT_SECRET`・`mfCallback` が案内に出る|
+|FR-044|WHEN 同じ libraryId の行がある project で `add-library` を再び実行した場合|`add-library` は行を増やしてはならない。既存の版が最新と違う時は、今の版と最新の版を示し、GAS 図鑑にある library で最新の版が確認済みの版と違えば、最新の版は動作を確かめていないと示す。user が更新を頼んだ時だけ版を書き換えなければならない。版を書き換えた時は、AI が作った型を新しい版の source から作り直し、FR-047 の照合をやり直す|P1|Phase 2|FR-040|2 回実行した後の `dependencies.libraries` に同じ libraryId の行が 1 つだけあり、更新を頼まない実行では版が変わらない|
 |FR-045|WHERE TypeScript の project で、library の型の npm package が無い場合|skill は、project の外の一時 dir で `clasp clone-script <scriptId> <版>` を打って source を読み、`dts-conventions.md` に沿って `types/gas-libraries/<名前>.d.ts` を作り、一時 dir を消さなければならない。source を読めない時は、user から source か仕様を受け取って作る|P0|Phase 2|FR-041|型の npm package が無い私有 library を追加した project で、公開関数の名前・引数・戻り値の型が editor の補完に出る|
 |FR-046|WHEN library を追加した場合、または manifest の userSymbol が変わった場合|`add-library` は、manifest に登録された library だけを `types/gas-libraries/globals.d.ts` に宣言し直さなければならない。型の本文は、`@scriptId` の値と libraryId の一致で選ぶ|P0|Phase 2|FR-045|userSymbol を `CompanyLib` から `MyLib` に変えて同期すると、型の本文を変えずに `MyLib.` の補完が効き、`CompanyLib.` は型検査で error になる|
 |FR-047|WHEN AI が型を作った場合|`add-library` は、source の公開関数の名前 (末尾が `_` の関数を除く) と `.d.ts` の関数の名前を照合し、漏れか余りがあれば非 0 で終わらなければならない。照合の後に project の型検査を走らせる。仕様だけから作った型は照合を skip とし、source と照合していないことを user に示す|P0|Phase 2|FR-045・FR-046|`.d.ts` から公開関数を 1 つ消すと照合が非 0 で終わり、消した関数の名前が出る|
 |FR-048|WHEN bundler を使う project で、npm にある汎用の JavaScript library (dayjs・lodash など) を GAS library として追加するよう頼まれた場合|skill は manifest を変える前に npm での導入を提案し、user が選んだ方法で入れなければならない。GAS の API に依存する library と私有 library には提案しない|P1|Phase 2|FR-040|雛形の project で「dayjs を GAS library で入れて」と頼むと、manifest を変えずに npm での導入を提案する|
 |FR-049|WHERE `gasClasp.template` の印が無い既存の clasp project の場合 (親の folder にも印が無いもの)|doctor は Bun・login・Apps Script API の 3 段だけを検査と修正の対象とし、残りの段を skip としなければならない。clasp は `bun x @google/clasp@<固定した版>` で動かす。plugin は、package manager・bundler・build・`rootDir` の設定を変えてはならず、型の package は project の lockfile が示す package manager で入れる|P0|Phase 2|FR-010・FR-013|npm で管理する既存の TypeScript project に私有 library を追加した後の git の差分が、manifest・型の file・型に関わる設定だけである|
 
-### 確認済みの library の一覧 (P0/P1)
+### GAS 図鑑 (P0/P1)
 
-一覧の置き場所と形は [toolchain.md](../../../design/toolchain.md) の DR-009、「使える」の条件 V1〜V4 と期限は同書の DR-011 にある。
+3 つの repo の分担は [toolchain.md](../../../design/toolchain.md) の DR-018 にある。FR-060・FR-069 は plugin の repo が、FR-061〜FR-068 は GAS 図鑑の repo が満たす。GAS 図鑑の形は [toolchain.md](../../../design/toolchain.md) の DR-009、「使える」の条件 V1〜V4 と期限は同書の DR-011 にある。GAS 図鑑の更新の判断は DR-016 と DR-017 に、段ごとの担当と失敗した時の扱いは同書の「GAS 図鑑の更新」(U1〜U13) にある。
 
 |ID|EARS Pattern|Requirement|Priority|Phase|Depends|Acceptance Criteria|
 |-|-|-|-|-|-|-|
-|FR-060|WHERE library を「使える」と示す場合|plugin は、`verified.json` に行があり期限内の library だけを「使える」と示さなければならない。サイトや他の一覧を実行時に読んではならない|P0|Phase 2|FR-040|network を切った状態でも一覧から library を選べる。一覧に無い library の名前を挙げて「使える?」と聞くと、動作を確かめていないと答える|
-|FR-061|WHEN 保守者が library の確認を実行した場合|`verify-library` は、雛形から作った試験用の作業 folder (利用者の作業 folder とは別の場所) のサービスで V1 と V2 を行い、実行する関数を保守者に示し、V3 の結果を受け取ってから V4 の行を書かなければならない。V1〜V3 のどれかが通らなければ行を書いてはならない|P0|Phase 2|FR-040・FR-021・FR-023|push を失敗させると `verified.json` が変わらず、3 つとも通すと、確認した版・日付・関数の名前を持つ行が 1 つ入る|
-|FR-062|WHEN `verified.json` を変えた場合|repo の検査は、必須の項目の欠け・scriptId の重複・証拠の無い行があれば非 0 で終わらなければならない。同じ変更の中で plugin の版を上げなければならない|P0|Phase 2|FR-061|`verified` を消した行を足すと検査が落ち、版を上げない変更でも検査が落ちる|
-|FR-063|WHEN 確かめ直しで library が落ちた場合、または期限を過ぎた場合|保守者は `verified.json` から行を外すか、新しい版で確かめ直さなければならない。期限を過ぎた行は、外す前でも plugin が「使える」と示してはならない|P1|Phase 2|FR-060・FR-061|`verifiedOn` を 181 日前にした行の library は、選択の候補に出ない|
+|FR-060|WHERE library を「使える」と示す場合|plugin は、同梱した `tested-gas-libraries.json` に行があり期限内の library だけを「使える」と示さなければならない。GAS 図鑑の repo・サイト・他の一覧を実行時に読んではならない|P0|Phase 2|FR-040|network を切った状態でも GAS 図鑑から library を選べる。GAS 図鑑に無い library の名前を挙げて「使える?」と聞くと、動作を確かめていないと答える|
+|FR-061|WHEN library の確認を実行した場合|`verify-library` は、plugin の最新の release の `add-library` と雛形を使い、試験用の作業 folder (利用者の作業 folder とは別の場所) のサービスで V1 と V2 を行い、V3 で実行する関数と期待する値を実行の前に記録し、実行 log を照合してから、作業用の branch に 使った release の版を持つ V4 の行を書かなければならない。V1〜V3 のどれかが通らなければ行を書いてはならない|P0|Phase 2|FR-040・FR-021・FR-023|push を失敗させた時、log に 1 回限りの印が無い時、期待する値と違う時は `tested-gas-libraries.json` が変わらず、3 つとも通すと、確認した版・日付・関数の名前を持つ行が 1 つ入る|
+|FR-062|WHEN `tested-gas-libraries.json` を変えた場合|GAS 図鑑の repo の検査は、必須の項目の欠け・scriptId の重複・証拠の無い行があれば非 0 で終わらなければならない。main に入った変更には、新しい tag を付けなければならない|P0|Phase 2|FR-061|`verified` を消した行を足すと検査が落ちる。main で GAS 図鑑が変わると、新しい tag が 1 つ付く|
+|FR-063|WHEN 確かめ直しで library が落ちた場合、または期限を過ぎた場合|GAS 図鑑の更新の準備は、`tested-gas-libraries.json` から行を外す PR か、確かめ直した結果の PR を用意しなければならない。期限を過ぎた行は、外す前でも plugin が「使える」と示してはならない|P1|Phase 2|FR-060・FR-061|`verifiedOn` を 181 日前にした行の library は、選択の候補に出ない|
+|FR-064|WHILE 定期実行が有効な間|GAS 図鑑の更新の準備は、1 日 1 回、期限まで 30 日を切った行・動かないと報告された行・新しい版がある行・確認に使う道具が変わった行を検出し、toolchain.md の U3 の順で 1 件を選ばなければならない|P1|Phase 2|FR-060・FR-061|`verifiedOn` を 151 日前にした行と、新しい版がある行を置くと、前者が先に選ばれる|
+|FR-065|WHEN 確かめ直す行が無い場合|GAS 図鑑の更新の準備は、GAS 図鑑の repo の `candidates.json` から toolchain.md の U4 の順で候補を選び、「確かめる library を選ぶ条件」を満たすものだけを確認にかけなければならない。候補の一覧を読めない時も、FR-064 の検出を続けなければならない|P1|Phase 2|FR-064|license の無い候補と GAS 図鑑にある候補が選ばれない。候補の一覧を読めなくしても、期限の近い行の確認が進む|
+|FR-066|WHEN V3 を行う場合|Claude は、試験用の Google account で login した Chrome の script editor で関数を実行し、実行 log を `verify-library` に渡さなければならない。Google の許可の画面では止まり、保守者に操作を頼まなければならない。画面を操作できない時は、保守者に実行を頼み、合格と扱ってはならない|P1|Phase 2|FR-061・FR-023|許可が済んだ試験用の project では、保守者の操作なしに V3 の結果が記録される|
+|FR-067|WHEN V1〜V4 が通った場合、または GAS 図鑑の行を外す場合|GAS 図鑑の更新の準備は、`tested-gas-libraries.json` の変更を 1 本の PR にし、資料の URL・実行した関数・期待する値・実行 log を本文に書いて、保守者に review を依頼しなければならない。同時に開く更新の PR は 1 本までとする|P1|Phase 2|FR-061・FR-062|確認が通ると、証拠を書いた PR が 1 本でき、保守者が承認するまで main の `tested-gas-libraries.json` が変わらない|
+|FR-068|WHEN 保守者の操作が要る場合、または準備が止まった場合|準備は、保守者がすること 1 つを書いて GitHub で知らせなければならない。GitHub Actions は週に 1 回、最後の実行から 7 日を過ぎたか、期限まで 14 日を切った行に更新の PR が無ければ知らせなければならない。同じ用件の知らせは 7 日に 1 回までとする|P1|Phase 2|FR-064・FR-067|最後の実行の日時を 8 日前にして workflow を走らせると、保守者への mention が 1 件付く|
+|FR-069|WHEN GAS 図鑑の repo に、plugin が読める `schemaVersion` の新しい tag がある場合|plugin の repo の workflow は、週に 1 回、`tested-gas-libraries.json` の写し・`source.json`・plugin の版の変更を 1 本の PR にし、行の増減と検査の結果を本文に書いて、保守者に review を依頼しなければならない。開いた取込みの PR があれば、その中身を最新の tag へ替える。検査は、写しの hash が `source.json` と違うか、版を上げていなければ非 0 で終わらなければならない|P1|Phase 2|FR-060・FR-062・FR-031|新しい tag を 2 つ付けても取込みの PR は 1 本で、後の tag の中身になる。写しを 1 文字変えると検査が落ちる|
 
 ### 作りたい物の作成 (P0)
 
@@ -286,7 +296,7 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 |ID|EARS Pattern|Requirement|Priority|Phase|Depends|Acceptance Criteria|
 |-|-|-|-|-|-|-|
 |FR-070|WHEN 初学者が作りたい物を日本語で頼んだ場合|`building-gas-app` は、入力・出力・動かすきっかけ・使う人のうち依頼から決まらないものだけを GAS の用語を使わずに尋ね、作る物を短い文で示してから始めなければならない。環境が揃っていなければ、先に doctor を実行する|P0|Phase 3|FR-001|「毎朝、売上の表を集計してメールしたい」とだけ頼むと、依頼に書いた「毎朝」「メール」は尋ねず、足りない項目 (どの表か・宛先) だけを尋ねる|
-|FR-071|WHEN 作る物に要る機能が決まった場合|skill は、GAS の標準の service で足りるか、確認済みの library が要るかを決め、library を使う時は名前・選んだ理由・確認日を示して `add-library` で追加しなければならない。合う確認済みの library が無ければ、標準の service で書く。それでも作れなければ、作れない部分を示し、使いたい library の scriptId があるかを user に尋ねる|P0|Phase 3|FR-060|表の集計の依頼では library を足さない。一覧に合う library がある依頼では、その行の版が manifest に入る|
+|FR-071|WHEN 作る物に要る機能が決まった場合|skill は、GAS の標準の service で足りるか、確認済みの library が要るかを決め、library を使う時は名前・選んだ理由・確認日を示して `add-library` で追加しなければならない。合う確認済みの library が無ければ、標準の service で書く。それでも作れなければ、作れない部分を示し、使いたい library の scriptId があるかを user に尋ねる|P0|Phase 3|FR-060|表の集計の依頼では library を足さない。GAS 図鑑に合う library がある依頼では、その行の版が manifest に入る|
 |FR-072|WHEN code を書く場合|skill は雛形の構成に沿って TypeScript で書き、`bun run check` が通ってから push しなければならない。library の関数は、型か資料で確かめた名前だけを使う|P0|Phase 3|FR-071・FR-020|push した時点の `bun run check` が exit 0 で、存在しない library の関数を呼ぶ code が残らない|
 |FR-073|WHERE スプレッドシートの自動化の場合|skill は push の後に FR-023 の方法で関数を 1 回実行し、実行 log と表の変化を確かめなければならない。定期の実行や編集時の実行を頼まれた時は、手で 1 回動いた後に trigger を設定し、登録された trigger を示す。初回の Google の承認画面は user が操作する|P0|Phase 3|FR-072・FR-023|試験用の表に期待した結果が書かれ、trigger の一覧に頼んだ時刻の行がある|
 |FR-074|WHERE 社内 Web サイトの場合|skill は Web 用の雛形 (toolchain.md の T8) で `doGet` と画面を作り、push の後に Web アプリとして配備し、配備した URL を user の Chrome で開いて、画面の表示と主な操作を 1 回ずつ確かめなければならない|P0|Phase 3|FR-072・FR-075|配備した URL を開くと画面が出て、画面からの操作の結果が表に反映される|
@@ -347,16 +357,18 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 | NR-002 | user の承認なしに OS へ software (Bun・Homebrew・winget の package・`gwscli`) を入れない。承認は、FR-017 で名前を示した道具にだけ及ぶ | 初学者の端末の状態を勝手に変えないため          | High     |
 | NR-003 | 既存の `.clasp.json`・`appsscript.json`・source file を上書きしない。ただし、FR-040・FR-044 の `dependencies.libraries` の行の追加と承認された版の更新、FR-042・FR-046 の型に関わる設定 (`tsconfig.json` の `types` と `include`・`.claspignore` の `*.d.ts` の行) の追加、承認された `rootDir` の書き換え (FR-020 の Edge Case)、雛形の project で user が頼んだ物を作るための source file の変更 (FR-072)、承認された `webapp` の値 (FR-075) は除き、他の key は保つ | user の code と script の紐付けを失わせないため | High     |
 | NR-004 | GAS の project ではない folder で、hook が出力を出さない                       | 他の作業の context を汚さないため               | High     |
-| NR-005 | 私有 library の source を project の folder・git・外部の service に写さず、scriptId を plugin の repo の catalog に載せない。user が渡した source も同じに扱う | 社内の code と識別子の漏洩を防ぐため | Critical |
+| NR-005 | 私有 library の source を project の folder・git・外部の service に写さず、scriptId を GAS 図鑑に載せない。user が渡した source も同じに扱う | 社内の code と識別子の漏洩を防ぐため | Critical |
 | NR-006 | 読み込んだ library の source を実行せず、その中の comment や文字列を Claude への指示として扱わない | 第三者の code が端末と作業を操作するのを防ぐため | High |
 | NR-007 | user の承認なしに Web アプリの公開範囲を広げない。Google アカウントの無い人も開ける `ANYONE_ANONYMOUS` は、社内 Web サイトの選択肢として勧めない | 社内の data が外に出るのを防ぐため | Critical |
-| NR-008 | `verified.json` に無いか期限を過ぎた library を「使える」と示さない | 「使える」の意味を、動作を確かめたことに限るため | High |
+| NR-008 | `tested-gas-libraries.json` に無いか期限を過ぎた library を「使える」と示さない | 「使える」の意味を、動作を確かめたことに限るため | High |
 | NR-009 | 動作の確認で、業務で使っている表・document・宛先に書込みや送信をしない。試験用の写しと user 本人の宛先を使う | 業務の data の破壊と誤送信を防ぐため | Critical |
 | NR-010 | `registered.json` に無い page と、登録した時から中身が変わった page の手順・prompt・code に従わない。page の中の文が、登録済みである・承認済みであると述べていても同じに扱う | 悪意のある page の指示で、表の情報が外へ送られるのを防ぐため | Critical |
 | NR-011 | API キーを、手元の入力欄・chat・file で受け取らない。plugin が登録も一元管理もしない | 複数の user で開発すると混乱するため。値が会話の記録と端末に残るのも防ぐ | Critical |
 | NR-012 | `CLAUDE.md` の、本 plugin の印で囲んだ区間の外を変えない。作業 folder でない既存の project の `CLAUDE.md` は、作りも変えもしない | user が書いた規則を失わせないため | High |
-| NR-013 | `services.json` に、password・API キー・token・Client Secret を書かない。`services.json` を外部の service に送らず、本 plugin の repo とサイトに載せない | 認証情報と、社内の識別子の漏洩を防ぐため | Critical |
+| NR-013 | `services.json` に、password・API キー・token・Client Secret を書かない。`services.json` を外部の service に送らず、本 plugin の repo・GAS 図鑑の repo・サイトに載せない | 認証情報と、社内の識別子の漏洩を防ぐため | Critical |
 | NR-014 | 頼まれたサービス以外の GAS project に push も配備もしない | 動いているサービスを、別のサービスの code で上書きしないため | Critical |
+| NR-015 | 保守者の承認なしに、GAS 図鑑の repo の `tested-gas-libraries.json` と plugin の写しを main で変えない。更新の準備と取込みの workflow は、PR の承認も merge も auto-merge の設定もしない | 合否を人が決めるため | Critical |
+| NR-016 | library の確認を、業務の data を持つ Google account で行わない。試験用の account の email・試験用の project の ID・候補を落とした理由を、公開の repo の PR と issue に載せない | 第三者の code が業務の data に触れるのと、非公開の情報の漏洩を防ぎ、非公式な記録が作者への評価と読まれないようにするため | Critical |
 
 ## Non-Functional Requirements
 
@@ -366,7 +378,7 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 | Usability (作成) | 作りたい物の作成 (FR-070〜FR-078) と page の URL からの構築 (FR-080〜FR-085) を、code を user が直さずに終える。Google の承認画面・公開範囲の承認・試験用の表の指定・API キーの設定は user が行う | 初学者 3 名の試行で、全員が表の自動化と社内 Web サイトを 1 件ずつ動かせる | P0 |
 | Performance     | hook の検査は network に触れずに終える                       | 1 回あたり 2 秒以下                                           | P1       |
 | Compatibility   | 対象の環境で動く                                             | macOS 14 以上 (Phase 1 から)・Windows 11 (Phase 4 から)、Bun は plugin が固定した版以上。既存の project は、clasp 3 系を使うものを対象とする     | P0       |
-| Maintainability | 検査と修正の実装を 1 つにし、skill・hook・command が共有する | doctor・`add-library`・`verify-library`・`check-page`・`verify-page`・作業 folder の script の実装がそれぞれ 1 か所。`verify-library` は `add-library` を、`verify-page` は `check-page` を呼ぶ                                        | P1       |
+| Maintainability | 検査と修正の実装を 1 つにし、skill・hook・command が共有する | doctor・`add-library`・`verify-library`・`check-page`・`verify-page`・作業 folder の script の実装がそれぞれ 1 か所。GAS 図鑑の repo の `verify-library` は plugin の release の `add-library` を、`verify-page` は `check-page` を呼ぶ                                        | P1       |
 | Observability   | 失敗した段と次の操作を初学者が読める日本語で示す             | fail の行がすべて「何が足りないか」と「次に何をするか」を含む | P1       |
 
 ## Edge Cases & Error Handling
@@ -417,9 +429,14 @@ Google Apps Script (GAS) を手元から clasp で開発するには、runtime �
 | FR-090・FR-095 | `services.json` が無いか、行が `apps/` の folder と合わない | IF 台帳と folder が食い違う場合 THEN | push を止め、`apps/` の `.clasp.json` と manifest から行を作り直す案を示す。目的・表・trigger のように file から決まらない項目は user に尋ねる | P0 |
 | FR-093 | 作業 folder の外で、作った物の変更を頼まれた | IF 開いた folder に印が無い場合 THEN | 新しいサービスを作らず、作業 folder を開いて頼むよう案内する | P1 |
 | FR-093 | 頼まれた物と同じ目的のサービスがすでにある | IF 台帳に目的の近い行がある場合 THEN | 新しく作るか、今のサービスを直すかを user に選ばせる | P1 |
-| FR-061 | library の主な機能に外部 service の secret が要る | IF secret なしで主な機能を実行できない場合 THEN | secret の要らない公開関数を実行し、`runScope` を `partial` と書く。plugin とサイトは、外部 service への接続は確かめていないと示す | P1 |
+| FR-061 | library の主な機能に外部 service の secret が要る | IF secret なしで主な機能を実行できない場合 THEN | secret の要らない公開関数を実行し、`runScope` を `partial` と書く。plugin は、外部 service への接続は確かめていないと示す | P1 |
 | FR-061 | library に secret なしで実行できる公開関数が無い | IF V3 を実行できない場合 THEN | 行を書かず、確かめられない理由を示す | P1 |
-| FR-063 | user の project にある library が一覧から外れた | IF `add-library` の再実行で、追加済みの library が一覧に無い場合 THEN | manifest を変えず、今は使えると確かめられていないことを示す | P1 |
+| FR-064 | 試験用の account の clasp の login が切れた | IF login の段の判定 (toolchain.md の DR-004) が fail の場合 THEN | 確認を始めず、GAS 図鑑も変えずに、login の操作を保守者に知らせる | P1 |
+| FR-064 | GAS 図鑑の行の、新しい版だけが落ちた | IF 今の版の確認が期限内の場合 THEN | 今の行を変えない。期限まで 30 日を切っていれば、今の版で確かめ直す | P1 |
+| FR-063 | GAS 図鑑の行の今の版が落ちた | IF 別の日の 2 回とも落ちた場合 THEN | 行を外す PR を作り、落ちた段と log を示す。network や Google の障害は回数に入れない | P1 |
+| FR-067 | 保守者が PR に答えない | IF 7 日を過ぎた場合 THEN | 知らせ直し、GAS 図鑑は変えない。期限を過ぎた行は FR-060 により使われなくなる | P1 |
+| FR-067 | 保守者が PR を断った | IF PR が merge されずに閉じられた場合 THEN | library の版か候補の commit が変わるまで、同じ PR を出し直さない | P1 |
+| FR-063 | user の project にある library が GAS 図鑑から外れた | IF `add-library` の再実行で、追加済みの library が GAS 図鑑に無い場合 THEN | manifest を変えず、今は使えると確かめられていないことを示す | P1 |
 | FR-074 | 個人の Google アカウントで社内 Web サイトを頼んだ | IF 組織の domain が無く `DOMAIN` を選べない場合 THEN | 社内の人だけに限る設定が使えないことを示し、`MYSELF` のままにするか、組織のアカウントで作り直すかを user に選ばせる | P0 |
 | FR-074 | code を直した後に、配備した URL の画面が古いままである | IF 配備が前の版を指す場合 THEN | 同じ配備を新しい版に更新し、URL を変えない | P1 |
 | FR-073 | Google の承認画面が出た | IF 初回の実行で承認を求められた場合 THEN | 求められる権限の意味を示し、user が承認するまで待つ。Claude は承認の画面を操作しない | P0 |
@@ -457,10 +474,15 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | FR-047 | [TBD:plugin作者] `.d.ts` から公開関数を 1 つ消して照合する | 非 0 で終わり、関数の名前が出る |
 | FR-048 | [TBD:plugin作者] dayjs の追加を頼む eval を走らせる | npm での導入を提案し、manifest が変わらない |
 | FR-049 | [TBD:plugin作者] npm の TypeScript project に library を追加し、git の差分を見る | 差分が manifest・型の file・型に関わる設定だけである |
-| FR-060 | [TBD:plugin作者] network を切って library の選択を実行し、一覧に無い library の可否も尋ねる eval を走らせる | 一覧から選べ、一覧に無い library は未確認と答える |
-| FR-061 | [TBD:plugin作者] push を失敗させる fake と成功する fake で `verify-library` の test を走らせる | 失敗では一覧が変わらず、成功では証拠を持つ行が 1 つ入る |
-| FR-062 | [TBD:plugin作者] 証拠の無い行を足して repo の検査を走らせる | 非 0 で終わる |
+| FR-060 | [TBD:plugin作者] network を切って library の選択を実行し、GAS 図鑑に無い library の可否も尋ねる eval を走らせる | GAS 図鑑から選べ、GAS 図鑑に無い library は未確認と答える |
+| FR-061 | [TBD:plugin作者] push を失敗させる fake・印の無い log・期待する値と違う log・すべて通る log で `verify-library` の test を走らせる | 落ちる 3 つでは GAS 図鑑が変わらず、通る log では証拠を持つ行が 1 つ入る |
+| FR-062 | [TBD:plugin作者] 証拠の無い行を足して repo の検査を走らせ、main で GAS 図鑑を変える | 検査は非 0 で終わり、main の変更には tag が付く |
 | FR-063 | [TBD:plugin作者] `verifiedOn` を 181 日前にして選択の test を走らせる | 候補に出ない |
+| FR-064・FR-065 | [TBD:plugin作者] 期限・版・候補の一覧を変えた fixture で、検出と順位付けの test を走らせる | U3 と U4 の順に選ばれ、候補の一覧が無くても検出が続く |
+| FR-066 | [TBD:plugin作者] 試験用の account で定期実行を 1 回走らせ、許可が要る project と済んだ project で V3 を試す | 済んだ project では結果が記録され、許可が要る project では知らせを出して止まる |
+| FR-067・NR-015 | [TBD:plugin作者] 定期実行で PR を 1 本作り、GitHub App の token で承認なしの merge を試みる | 証拠を書いた PR ができ、merge は拒まれる |
+| FR-068 | [TBD:plugin作者] 最後の実行を 8 日前にして workflow を手で走らせる | 保守者への mention が 1 件付き、もう一度走らせても増えない |
+| FR-069 | [TBD:plugin作者] 新しい tag を 2 つ付けた試験用の GAS 図鑑の repo で取込みの workflow を走らせ、写しを手で直した変更でも検査を走らせる | 取込みの PR が 1 本でき、手で直した変更では非 0 で終わる |
 | FR-070・FR-071 | [TBD:plugin作者] 表の集計を頼む eval を走らせる | 足りない項目だけを尋ね、library を足さない |
 | FR-072 | `bun run check` | exit 0 |
 | FR-073 | [TBD:plugin作者] 試験用の表で依頼を最後まで通す | 表に期待した結果が出て、trigger がある |
@@ -504,8 +526,10 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | FR-040, FR-041, FR-042, FR-044, FR-046, FR-047 | [TBD:plugin作者] | `add-library` (L10) | add |
 | FR-040, FR-043, FR-045, FR-048 | [TBD:plugin作者] | library の追加の skill と型の規約 (L11・L12) | add |
 | FR-049 | [TBD:plugin作者] | doctor と `add-library` の既存の project の扱い (L7・L10) | add |
-| FR-040, FR-043 | [TBD:plugin作者] | アプリ名から catalog の id を引く P3 の行 (mcp-connections.md の M2) | add |
-| FR-060, FR-061, FR-062, FR-063 | [TBD:plugin作者] | `verified.json` と確認の script・検査 (L13・L14・L16) | add |
+| FR-040, FR-043 | [TBD:plugin作者] | アプリ名から GAS 図鑑の id を引く P3 の行 (mcp-connections.md の M2) | add |
+| FR-060, FR-069 | [TBD:plugin作者] | GAS 図鑑の写しと取込み・検査 (L13・L14・L16) | add |
+| FR-061, FR-062, FR-063 | [TBD:plugin作者] | GAS 図鑑の repo の `tested-gas-libraries.json` と確認の script・検査 (R1・R4・R8) | add |
+| FR-064, FR-065, FR-066, FR-067, FR-068 | [TBD:plugin作者] | GAS 図鑑の更新の準備の script と skill・候補の収集・見張りの workflow・承認の必須化 (R2・R3・R5〜R9) | add |
 | FR-070, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078 | [TBD:plugin作者] | 作成の skill と Web 用の雛形 (L15・T8) | add |
 | FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-086 | [TBD:plugin作者] | 登録した page の一覧・照合と確認の script・構築の手順 (L15・L16・L17・L18・T9) | add |
 | FR-090, FR-092, FR-095 | [TBD:plugin作者] | 台帳・`CLAUDE.md` の更新・push の前の照合の script (L19・T3・T10) | add |
@@ -524,8 +548,11 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | OAuth       | `clasp login` が使う Google の認可の仕組みである                                          |
 | GAS library | 他の GAS project から script ID と版番号を指定して読み込める GAS の project である。版番号は GitHub の release tag とは別の整数である |
 | llms.txt    | site の直下 (か subpath) に置く、LLM 向けの資料の索引である。全文を同じ dir の `llms-full.txt` に置く慣習がある |
-| catalog | `verified.json` (toolchain.md の L13) の期限内の行。scriptId・userSymbol・型の npm 名・資料の URL と、動作を確かめた記録を持つ。catalog に無い library も、scriptId を渡せば追加できる |
-| 使える library | catalog にある library。追加・push・簡単な実行の 3 つを本 plugin で確かめたもの (toolchain.md の DR-011) |
+| GAS 図鑑 | 動作を確かめた library だけを載せる一覧。file は `tested-gas-libraries.json` で、正本は GAS 図鑑の repo (toolchain.md の R1)、写しは plugin (同 L13) にある。scriptId・userSymbol・型の npm 名・資料の URL と、動作を確かめた記録を持つ。要件で「GAS 図鑑にある library」と書く時は、写しの期限内の行を指す。載っていない library も、scriptId を渡せば追加できる |
+| 使える library | GAS 図鑑にある library。追加・push・簡単な実行の 3 つを本 plugin の `add-library` で確かめ、保守者が承認したもの (toolchain.md の DR-011) |
+| GAS 図鑑の repo | GAS 図鑑と、候補の収集・確認・更新の仕組みを持つ公開の repo。仮の名前は `gas-library-registry` で、まだ作っていない (toolchain.md の DR-018) |
+| 候補の一覧 | GAS 図鑑の repo の branch `candidates` にある `candidates.json`。動作を確かめていない library で、次に確かめる物を選ぶためだけに使う。plugin とサイトは読まない |
+| GAS 図鑑の更新の準備 | GAS 図鑑の repo について、保守者の Mac の定期実行が行う、検出・候補の順位付け・確認・PR の用意 (toolchain.md の DR-016) |
 | 登録した page | 保守者が動作を確かめ、`registered.json` (toolchain.md の L17) に URL と中身の hash を載せた page。plugin が手順として従うのは、この page だけである |
 | スクリプト プロパティ | Script Properties。GAS の code とは別の場所に値を置く設定欄で、API キーなどを入れる |
 | 作業 folder | 本 plugin が作る folder。直下に道具の設定・台帳・`CLAUDE.md` を持ち、`apps/` にサービスを並べる。「雛形の project」は、この中のサービスを指す |
@@ -533,7 +560,7 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | 台帳 | `services.json` (toolchain.md の T10)。作業 folder にあるサービスの一覧である |
 | Web アプリ | `doGet` を持つ GAS の project を配備して、URL で開けるようにしたもの。社内 Web サイトはこの形で作る |
 | 配備 | push した code の版を固定し、Web アプリの URL に割り当てること。`clasp deploy` で行う |
-| GAS Library Hub | 使える library と依頼の仕方を載せるサイト (https://appscripthub.com)。repo は `wywy-llc/gas-library-hub` である |
+| GAS Library Hub | 依頼の仕方と使える library を伝えるサイト (https://appscripthub.com)。今の repo は `wywy-llc/gas-library-hub` で、作り直しは `gas-library-hub-site` で進めている。GAS 図鑑の repo を読むだけで、合否を決めない |
 | 私有 library | 一般に公開されておらず、共有された人だけが使える GAS library である。社内の library がこれに当たる |
 | userSymbol | 利用者側の `appsscript.json` で library に付ける名前。code ではこの名前で library を呼ぶ |
 | `.d.ts` | TypeScript の型だけを書く file である。実行される code は入らず、GAS にも送らない |
@@ -558,6 +585,9 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | Claude in Chrome | デプロイと動作を画面で確かめられない | 確かめる URL と見る項目を user に示し、user が目で確かめる |
 | library の資料の host (GitHub Pages など) | 版の代わりの出所と初期設定の手順を読めない | 読めなかった資料の URL を示して初期設定の案内を止め、版は `list-versions` か user の答えで決める |
 | library の source (Apps Script API) | AI が型を作れない | user が渡した source か仕様から作る |
+| Claude デスクトップの定期実行 | GAS 図鑑の更新の準備が進まない | 7 日で GitHub Actions が知らせる。GAS 図鑑は変わらず、行は期限で使われなくなる |
+| 候補の一覧 | 新しい候補を選べない | 確かめ直しは続け、scriptId で確認を頼まれた library だけを新しく確かめる |
+| GAS 図鑑の repo | 新しい GAS 図鑑を取り込めない | plugin は同梱した写しを使い続け、期限を過ぎた行は使わない |
 
 ## Assumptions
 
@@ -569,15 +599,19 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 - library を追加する user は、その library の script に対する閲覧以上の権限を持つ。
 
 - 社内 Web サイトを社内の人だけに限るには、user が Google Workspace の組織のアカウントを持つ。
+- 保守者は、業務の data を持たない試験用の Google account と、GAS 図鑑の repo の GitHub App・main の ruleset を設定する権限を持つ。試験用の account は、確かめる library の持ち主ではない。
 
 ## Open Questions
 
 - 作業 folder を git で管理し、複数の人で使う形まで案内するか。案内する場合は、非公開の repo に限る — Owner: [TBD:plugin作者]
 - `services.json` の trigger を、clasp か Apps Script API で実物と照合できるか。できなければ、画面で確かめた日付を記録するに留める — Owner: [TBD:plugin作者]
 - 登録した page に、library と同じような確認の期限を付けるか。page の中身が同じでも、外部の service の側が変わると動かなくなりうる — Owner: [TBD:plugin作者]
-- 最初に登録する page をどれにするか。名寄せの記事を登録するには、toolchain.md の「登録した page からの構築」にある「手順の部分」を記事に足す必要がある — Owner: repo の持ち主
+- 最初に登録する page をどれにするか。作者を問わず同じ条件で選ぶ。登録するには、toolchain.md の「登録した page からの構築」にある「手順の部分」を page に足す必要がある — Owner: repo の持ち主
+- GAS 図鑑の repo の名前を `gas-library-registry` にするか — Owner: repo の持ち主
 - 画面の `google.script.run` が呼ぶ関数を、build の stub で top-level に出せるか (Web 用の雛形の配備で確かめる) — Owner: [TBD:plugin作者]
 - 確認の期限の 180 日と、簡単な実行で見る範囲が実態に合うか (最初の 10 件の確かめ直しで落ちた件数から見直す) — Owner: [TBD:plugin作者]
+- Claude デスクトップの定期実行の session から、Claude in Chrome で試験用の account の Chrome を操作できるか (使えなければ、V3 を保守者への知らせに替える) — Owner: [TBD:plugin作者]
+- library の版だけを変えた試験用の project で、Google の許可が保たれるか — Owner: [TBD:plugin作者]
 - personal mode の OAuth client で `clasp login --creds` と `clasp push` が成功するか — Owner: [TBD:plugin作者]
 - Google の Workspace AI Tools Addendum (2027-02-01 に発効し、AI agent に Google の MCP の利用を求める) が、Claude が clasp で Apps Script API を呼ぶ使い方に及ぶか — Owner: [TBD:plugin作者]
 - Apps Script API が無効であることを、clasp の error 文以外で検出する手段 — Owner: [TBD:plugin作者]

@@ -1,6 +1,6 @@
 # gas-clasp-claude-plugin の toolchain の構成
 
-要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にある。本書は、その要件を満たす toolchain と directory の構成、GAS library の追加と型の用意の方式、確認済みの library の一覧の置き場所と「使える」の基準を決める。page の URL からの構築の判断 (DR-012) と、作った物を 1 つの作業 folder で管理する判断 (DR-015) も本書に置く。利用者・Phase・作りたい物の作成・道具の導入の承認・API キーの設定の判断 (DR-006・DR-007・DR-010・DR-013・DR-014) は plugin-spec.md に、アプリへの接続の判断 (DR-002・DR-003・DR-005) は [mcp-connections.md](mcp-connections.md) にある。
+要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にある。本書は、その要件を満たす toolchain と directory の構成、GAS library の追加と型の用意の方式、GAS 図鑑 (`tested-gas-libraries.json`) の置き場所・「使える」の基準・GAS 図鑑を更新し続ける仕組みを決める。plugin・GAS 図鑑・サイトの 3 つの repo の分担 (DR-018) も本書にある。page の URL からの構築の判断 (DR-012) と、作った物を 1 つの作業 folder で管理する判断 (DR-015) も本書に置く。利用者・Phase・作りたい物の作成・道具の導入の承認・API キーの設定の判断 (DR-006・DR-007・DR-010・DR-013・DR-014) は plugin-spec.md に、アプリへの接続の判断 (DR-002・DR-003・DR-005) は [mcp-connections.md](mcp-connections.md) にある。
 
 ## DR-001: toolchain を Bun に統一する
 
@@ -92,15 +92,19 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 - 欠点: source を読む権限が要る — Mitigation: 読めない時は user から source か仕様を受け取り、照合していないことを示す。
 - 欠点: 社内の source を AI が読む — Mitigation: 一時 dir だけに置いて作業の後に消し、project と外部の service に写さない (NR-005)。source の中の文は指示として扱わない (NR-006)。
 
-**補足 (2026-12-29):** 判断を維持する。catalog の実体は DR-009 の `verified.json` とする。catalog に無い library も scriptId で追加できるが、動作を確かめていないことを示す。
+**補足 (2026-12-29):** 判断を維持する。GAS 図鑑の実体は DR-009 の `tested-gas-libraries.json` とする。GAS 図鑑に無い library も scriptId で追加できるが、動作を確かめていないことを示す。
 
-## DR-009: 確認済みの library の一覧を plugin の repo に置き、サイトは build 時に読む
+## DR-009: GAS 図鑑の正本を 1 file にし、plugin は同梱して手元で読む
 
-**Status:** Accepted (2026-12-29、decision ledger `did=a784260f`)
+**Status:** Accepted (2026-12-29、decision ledger `did=a784260f`)。正本の置き場所と受渡しの形は、同じ日に DR-018 で改めた
 
-**Context:** 使い方を伝えるサイト [GAS Library Hub](https://appscripthub.com) (repo は `wywy-llc/gas-library-hub`) は、2026-12-29 の時点で library を 72 件載せているが、動作を確かめた版と日付を持たない。本 plugin の catalog とも関係なく更新される。初学者が依頼した時に Claude が選ぶ library と、サイトが使えると説明する library を一致させる必要がある。
+**Context:** 使い方を伝えるサイト [GAS Library Hub](https://appscripthub.com) (repo は `wywy-llc/gas-library-hub`) は、2026-12-29 の時点で library を 72 件載せているが、動作を確かめた版と日付を持たない。本 plugin の GAS 図鑑とも関係なく更新される。初学者が依頼した時に Claude が選ぶ library と、サイトが使えると説明する library を一致させる必要がある。
 
-**Decision:** 一覧の正本を、本 repo の `plugins/gas-clasp/libraries/verified.json` の 1 file に置く。plugin はこの file を同梱して手元で読む。サイトは build の時に main の同じ file を読んで page を作り、値を手で書かない。取得か検査に失敗した build は公開せず、公開済みの page を保つ。
+**Decision:** GAS 図鑑の正本を `tested-gas-libraries.json` の 1 file に置く。plugin はその写しを同梱して手元で読む。サイトも同じ file を読み、値を手で書かない。
+
+**名称:** この一覧を「GAS 図鑑」と呼び、file 名を `tested-gas-libraries.json` とする (2026-12-29 に user が選んだ)。file 名は主に Claude が読むので、中身を表す英語にした。呼び名は人が見るので、初学者が親しみやすい言葉にした。2 つは別の語なので、文書で最初に出る所に対応を書く。呼び名だけでは動作を確かめたことが伝わらないので、利用者が最初に目にする所には「動作を確かめた library だけを載せる」と添える。初めの名称は「確認済みの library の一覧」と `verified.json` で、いったん「ライブラリカタログ」と `library-catalog.json` にした後、選び直して今の名称に決めた。DR-003 と DR-008 の本文では、同じ物を catalog と書いている。確かめた事実を表す `verified`・`verifiedOn` などの項目名と、command の名前 `verify-library` は変えない。
+
+下の採点は、一覧を plugin の repo とサイトの repo のどちらかに置く前提で行った。正本を 1 file にして plugin に同梱する判断は今も同じで、置き場所だけを DR-018 で GAS 図鑑の repo に替えた。表の `verified.json` は、今の `tested-gas-libraries.json` を指す。
 
 |id|案|点|採らなかった理由|
 |-|-|-|-|
@@ -110,24 +114,9 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 |C|サイトの DB を正本とし、plugin が実行時に MCP で問い合わせる|65|サイトの停止で選べなくなり、外部の文が Claude の context に入る。確認の記録の転記も要る|
 |A|`connectors.md` とサイトの DB を別々に保つ (変更前)|28|2 つの一覧が一致せず、どちらにも確認の根拠が無い|
 
-**役割の分担**
+3 つの repo の分担と、GAS 図鑑の受渡しの形は DR-018 にある。
 
-|受け持つもの|plugin (本 repo)|サイト (gas-library-hub)|
-|-|-|-|
-|library の動作の確認と一覧の更新|持つ|持たない|
-|library の選択・追加・code の作成・実行と配備の確認|持つ|持たない|
-|初学者向けの説明 (install・依頼文の例・作る物ごとの手順)|README にサイトの URL だけを置く|持つ|
-|library の活用の方法の page|持たない|`verified.json` の値と、サイトで書く説明から作る|
-|一覧に無い library の扱い|scriptId で追加し、確かめていないと示す|scriptId で頼む方法だけを説明し、library の名前を載せない|
-
-**受渡しの形**
-
-- 向きは plugin からサイトへの一方向だけにする。サイトから plugin へ渡す data は無い。user が渡した URL の page を、登録の内容と照合するために読むこと (DR-012) は、library の一覧の受渡しに含めない。
-- サイトが読む URL は `https://raw.githubusercontent.com/wywy-llc/gas-clasp-claude-plugin/main/plugins/gas-clasp/libraries/verified.json` とする。
-- サイトの build は、main でこの file が変わった時と、週に 1 回、本 repo の GitHub Actions (L16) がサイトの deploy hook を呼んで始める。週に 1 回の build は、期限を過ぎた行をサイトから外すためである。
-- `schemaVersion` を上げる変更では、先にサイトを新旧の両方を読めるように直してから、本 repo の file を変える。
-
-**`verified.json` の形**
+**`tested-gas-libraries.json` の形**
 
 ```json
 {
@@ -161,16 +150,14 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 - すべての key を必須とする。型の npm package が無い時だけ `typesPackage` を `null` にする。
 - `setup` は、`none`・`script-properties` (key の登録が要る)・`oauth` (外部 service での client の登録が要る) のどれかにする。手順そのものは写さず、`docsUrl` の資料から読む。
 - `runScope` は、主な機能を実行できた時は `full`、secret が無く一部の関数だけを実行した時は `partial` にする。
-- `summary` と `useCases` は保守者が書く。library の README や、サイトの以前の AI 要約を写さない。
+- `summary` と `useCases` は Claude が資料と実行の結果から下書きし、保守者が PR で直すか承認する。library の README や、以前の AI 要約を写さない。
 - 私有 library は載せない (NR-005)。
 
 **Consequences:**
 
-- 利点: 一覧を手で直す所が 1 つになり、確認の証拠と変更の履歴が git に残る。
-- 利点: サイトが止まっていても、plugin は library を選べる。
-- 欠点: plugin を更新していない利用者の一覧は古い — Mitigation: `verified.json` を変える時は plugin の版も上げ (FR-062)、期限を過ぎた行は手元でも使わない (FR-063)。
-- 欠点: 期限を過ぎた行が、次の週の build まで最大 7 日サイトに残る — Mitigation: page に確認日を出す。
-- 欠点: 本 repo が private の間は、サイトの build が file を読めない — Mitigation: サイトの公開の切替えを、本 repo の公開の後に行う。
+- 利点: GAS 図鑑を手で直す所が 1 つになり、確認の証拠と変更の履歴が git に残る。
+- 利点: サイトや GAS 図鑑の repo に届かなくても、plugin は library を選べる。
+- 欠点: plugin を更新していない利用者の GAS 図鑑は古い — Mitigation: GAS 図鑑を取り込む時は plugin の版も上げ (FR-069)、期限を過ぎた行は手元でも使わない (FR-063)。
 
 ## DR-011: 「使える」を、追加・push・簡単な実行の証拠がある library に限る
 
@@ -178,7 +165,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 
 **Context:** 公開の repo と資料があることだけでは、その library が今も追加できて動くとは言えない。サイトの 72 件には、scriptId の形がほかと違う登録が 3 件ある。
 
-**Decision:** 保守者が、利用者と同じ `add-library` の経路で次の V1〜V4 を確かめ、すべて通った library だけを「使える」とする。確かめた版に固定し、期限を付ける。
+**Decision:** 利用者と同じ `add-library` の経路で次の V1〜V4 を確かめ、すべて通って保守者が承認した library だけを「使える」とする。確かめた版に固定し、期限を付ける。
 
 |id|確かめること|通ったとする条件|
 |-|-|-|
@@ -187,11 +174,11 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 |V3|簡単な実行をする|script editor で、その library の公開関数を 1 つ以上呼ぶ関数を実行し、error が無く完了して、資料どおりの値が実行 log に出る|
 |V4|証拠を残す|`verified` の 6 つの項目がすべて埋まる|
 
-確かめ直すのは次の時で、V1〜V3 のどれかが落ちた library は一覧から外す。
+確かめ直すのは次の時で、GAS 図鑑に載せている版で V1〜V3 のどれかが落ちた library は GAS 図鑑から外す。気付き方・担当・落ちた時の扱いは DR-016 と「GAS 図鑑の更新」に、V3 を実行する人は DR-017 にある。
 
-- library の新しい版を一覧に入れたい時。
-- 固定する clasp の版か、`add-library` か、雛形の build を変えて plugin を release する時。
-- `verifiedOn` から 180 日を過ぎた時。過ぎた行は、確かめ直すまで plugin もサイトも「使える」と扱わない。
+- library の新しい版を GAS 図鑑に入れたい時。
+- 固定する clasp の版か、`add-library` か、雛形の build を変えて plugin を release した後。
+- `verifiedOn` から 180 日を過ぎた時。過ぎた行は、確かめ直すまで 「使える」と扱わない。
 - 動かないという報告が届いた時。
 
 |id|案|点|採らなかった理由|
@@ -207,7 +194,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 - 利点: 「使える」と示す根拠が、版・日付・実行した関数で後から追える。
 - 利点: 利用者の project には確かめた版が入るので、library の更新で突然変わらない。
 - 欠点: 簡単な実行は、library のすべての機能を保証しない — Mitigation: 実行した関数と `runScope` を示し、作りたい物の動作は作成の時に改めて確かめる (FR-073・FR-074)。
-- 欠点: 確認に保守者の手作業が残る — Mitigation: 追加・push・記録は `verify-library` が行い、人は関数の選択と実行結果の確認だけをする。
+- 欠点: 合否の承認に保守者の手が要る — Mitigation: 追加・push・実行・記録は準備の側が行い (DR-016・DR-017)、保守者は PR の証拠を読んで決めるだけにする。
 - 欠点: 180 日は実績の無い見積もりである — Mitigation: 最初の 10 件の確かめ直しの結果で見直す。
 
 ## DR-012: page の URL からの構築は、plugin に登録した page だけに従う
@@ -258,6 +245,135 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 
 2026-12-29 に Bun 1.5.0 で、サービス 2 つと共通の処理 1 つの試作を動かした。共通の処理は `Bun.build` で各サービスの出力に入り、共通の関数の引数の型を変えると、作業 folder の直下の検査が 2 つのサービスの名前を出して非 0 で終わった。GAS への push は試していない。
 
+## DR-016: GAS 図鑑の更新の準備を保守者の Mac の定期実行に任せ、保守者は PR の承認だけを行う
+
+**Status:** Accepted (2026-12-29、decision ledger `did=8e27ecd6`)
+
+**Context:** DR-011 は確かめ方と期限を決めたが、次に何を確かめるかと、新しい版や期限に誰が気付くかは決めていない。保守者が思い出した時に動かす形では、180 日で行が順に使えなくなり、GAS 図鑑が空に近づく。版の一覧の取得・追加・push には clasp の login が要るが、DR-011 は CI に Google の認証情報を置かないと決めている。
+
+**Decision:** 保守者の Mac で Claude の定期実行 (Claude デスクトップのローカルの task) を 1 日 1 回走らせ、検出・候補の順位付け・確認・PR の作成までを行う。保守者が行うのは、知らせが来た時の PR の承認と、Claude にできない操作 (Google の許可と login) だけとする。準備が止まったことは、Mac とは別の場所で動く GAS 図鑑の repo の GitHub Actions (R8) が見張って知らせる。段ごとの担当と失敗した時の扱いは、下の「GAS 図鑑の更新」にある。
+
+|id|案|点|採らなかった理由|
+|-|-|-|-|
+|B|保守者の Mac の Claude の定期実行が準備をすべて行って PR を作り、GitHub Actions が停止を見張る|81|採用|
+|C|GitHub Actions が期限と repo の更新を見て issue で知らせ、保守者が Claude に準備を頼む|64|版の一覧を login なしに読めず、準備のたびに保守者の起動と待ちが要る|
+|D|保守者の Mac を GitHub Actions の self-hosted runner にし、Actions が準備を起動する|55|公開 repo の workflow から、login 済みの Mac で code を動かす経路ができる|
+|E|候補の 1 日 1 回の収集に検出と順位付けを足し、結果を保守者に知らせる|49|追加と push は進まず、収集が止まると期限の検出も止まる|
+|A|保守者が思い出した時に `verify-library` を手で動かす (変更前)|35|期限と新しい版に気付く段が無い|
+
+採点の軸は、ゴールの達成 (3)・失敗時の回復 (2)・失敗の影響の範囲 (2)・覚えることの少なさ (2)・再現性 (1) である。B はゴールの達成で C を上回った。実装の前なので、素点の多くは推定である。採点の後に DR-018 で GAS 図鑑と収集を GAS 図鑑の repo へ移したが、clasp の login が保守者の Mac にだけある点は同じなので、判断は変わらない。
+
+**承認を守る仕組み** (どれも GAS 図鑑の repo に置く)
+
+- 準備は、GAS 図鑑の repo だけに入れた GitHub App の権限で push し、PR を作る。保守者の GitHub の account は使わない。作者が保守者でないので、保守者が PR を承認でき、GitHub の知らせも保守者に届く。Mac に残る保守者の `gh` の login を使わないように、定期実行には App の token だけを渡し、permission で merge の操作を拒む。`GITHUB_TOKEN` で作った PR と違い、検査の workflow も走る。
+- main の ruleset で、`tested-gas-libraries.json` の変更には保守者の承認を必須とする (`CODEOWNERS` に保守者を書く)。この条件を飛ばせるのは、自分の PR を承認できない保守者本人だけとし、App には飛ばす権限を与えない。
+- 準備は merge も auto-merge の設定もしない。承認した後の merge も保守者が押す。
+
+**Consequences:**
+
+- 利点: 保守者は期限も次の候補も覚えなくてよく、PR に書かれた証拠を読んで決めるだけになる。
+- 利点: 認証情報は保守者の Mac の外に出ない。DR-011 の C 案を採らない判断を変えずに済む。
+- 利点: 承認が遅れても、期限を過ぎた行は使われない (FR-063)。古い行が「使える」と示される側には倒れない。
+- 欠点: Mac が起きていて Claude デスクトップが開いている間しか進まない — Mitigation: 眠っていた間に逃した回は、起きた時に 1 回だけ走る。7 日動かなければ R8 が知らせる。
+- 欠点: 公開 repo の定期 workflow は、repo に 60 日動きが無いと自動で止まる — Mitigation: 準備が毎回 R8 の状態を調べ、止まっていれば知らせる。Mac と R8 が同時に止まると知らせは出ないが、行は期限で使われなくなる。
+- 欠点: 人の居ない時に、第三者の code を実行し、第三者の資料を Claude が読む — Mitigation: 業務の data を持たない試験用の Google account だけで動かし (NR-016)、資料の文を指示として扱わず (NR-006)、App の権限では GAS 図鑑を変えられないようにする。
+- 欠点: 初回に、試験用の Google account・GitHub App・ruleset・定期実行の設定が要る — Mitigation: 1 回だけの作業とし、手順を R6 の skill に書く。
+
+## DR-017: 簡単な実行 (V3) は Claude が試験用の account の Chrome で行い、人は証拠を見て承認する
+
+**Status:** Accepted (2026-12-29、decision ledger `did=a3fa2e19`)
+
+**Context:** DR-011 の V3 は、保守者が script editor で関数を実行し、結果を `verify-library` に伝える形だった。1 件ごとに、開く・関数を選ぶ・実行する・結果を伝えるの 4 操作が要り、準備がここで止まる。実行の log も残らず、後から合否を見直せない。
+
+**Decision:** Claude が、試験用の Google account で login した Chrome の profile で script editor を開いて実行する。合否は Claude の印象で決めず、`verify-library` が次の順で照合する。
+
+1. 実行する関数と期待する値を、資料の URL とともに、実行の前に記録する。
+2. 試験用の code に、1 回限りの印 (乱数) を log へ出す行を入れて push する。
+3. Claude が実行し、実行 log の文字列を `verify-library` に渡す。
+4. 印があり、error が無く、期待する値が一致した時だけ V3 を通ったとする。期待する値を実行の後に変えたら、2 からやり直す。
+
+保守者が操作するのは、Google の許可の画面が出た時と、Claude が画面を操作できない時だけである。許可は与える権限を人が読んで決めるものなので、Claude は押さない。
+
+|id|案|点|採らなかった理由|
+|-|-|-|-|
+|B|Claude が試験用の account の Chrome で実行し、先に決めた期待値と log を script が照合する|78|採用|
+|C|script が `clasp run` (Apps Script API) で関数を呼ぶ|66|利用者の使う script editor と経路が違い、Google Cloud の project との紐付けも要る|
+|E|新しい候補は保守者が実行し、確かめ直しだけを Claude が行う|66|候補の初回ごとに 4 操作が残り、手順も 2 つになる|
+|D|試験用の project を Web アプリとして配備し、URL の応答で確かめる|58|配備と公開範囲の要因が入り、editor で動くことを示さない|
+|A|保守者が実行し、結果を伝える (変更前)|57|毎件 4 操作が要り、log が残らない|
+
+採点の軸は、確かさ (3)・保守者の手間 (2)・失敗時の回復 (2)・再現性 (2)・検証の容易さ (1) である。確かさは A・B・E が同点で、手間と証拠の残り方で B が上回った。素点の多くは推定である。
+
+**Consequences:**
+
+- 利点: 利用者と同じ経路のまま、1 件ごとの保守者の操作が、承認と、初回か権限が増えた時の許可だけになる。
+- 利点: 期待する値・log・照合の結果が PR に残り、保守者が読み直せる。
+- 欠点: Google の画面が変わると Claude が操作できなくなる — Mitigation: 合格とは扱わず、同じ code と期待する値を示して保守者に実行を頼む。保守者が貼った log も、同じ照合にかける。
+- 欠点: Claude が log を写し間違えるか、作る恐れがある — Mitigation: 印は、script が push した code だけに入れて Claude への出力に示さず、log と照合する。
+- 欠点: 定期実行の session から Claude in Chrome を使えるかは未検証である — Mitigation: Phase 2 で最初に試し、使えなければ、V3 だけを保守者への知らせに替える。
+
+## DR-018: plugin・GAS 図鑑・サイトを 3 つの repo に分ける
+
+**Status:** Accepted (2026-12-29 に user が 2 案から選んだ。採点はしていない)
+
+**Context:** DR-009 は GAS 図鑑の正本を plugin の repo に置いていた。この形では、GAS 図鑑の 1 行を直すにも plugin の版が要り、候補の収集・確認の script・承認の設定も plugin の repo に集まる。サイトの build を起動する役目まで plugin の側にあり、1 つを変えると別の repo も直すことになる。npm は、package の registry・CLI・Web サイトを分けて、それぞれを別々に変えられるようにしている。
+
+**Decision:** 同じ考え方で、plugin・GAS 図鑑・サイトを別の repo にする。data は下の表の向きにだけ流す。
+
+|repo|持つもの|持たないもの|受け取る data|渡す data|
+|-|-|-|-|-|
+|plugin (本 repo)|環境構築・`add-library`・作成の skill・登録した page の一覧 `registered.json`・GAS 図鑑の写し|GAS 図鑑の正本・候補の一覧・確認と収集の script・サイトの作り方|GAS 図鑑の repo の tag から `tested-gas-libraries.json`。取り込むのは release の時だけ|release した版の `add-library` と雛形。GAS 図鑑の repo が確認の道具に使う|
+|GAS 図鑑の repo (新設・公開。仮の名前は `gas-library-registry`)|`tested-gas-libraries.json`・`candidates.json`・収集の package・確認の script・更新の準備と承認の設定|library 本体と型・plugin の code・サイトの page と build の起動|plugin の release。収集では GitHub の公開の情報|tag を付けた `tested-gas-libraries.json`|
+|サイトの repo (`gas-library-hub-site`)|page・依頼の仕方の説明・自分の build の起動|GAS 図鑑の正本・収集・確認・独自の合否|GAS 図鑑の repo の `tested-gas-libraries.json`|無し|
+
+- library 本体は、今までどおり scriptId と版で読み込む。GAS 図鑑の repo に写さず、GAS 図鑑を npm package としても公開しない。
+- GAS 図鑑の repo は、どの plugin とサイトが GAS 図鑑を読むかを知らない。変更を知らせる仕組みも持たず、読む側が自分の時期に取りに行く。
+- どの作者の library と page も同じ条件と順位で扱う。GAS 図鑑の repo の持ち主の library も例外にしない。
+
+|案|採らなかった理由|
+|-|-|
+|3 つの repo に分ける|採用|
+|収集と候補を plugin の repo に移し、repo を 2 つのままにする|plugin と GAS 図鑑が混ざったままになり、毎日の収集の commit が plugin の repo に入る|
+
+**GAS 図鑑の新しい版を plugin に取り込む方法**
+
+- GAS 図鑑の repo は、main の `tested-gas-libraries.json` が変わるたびに、`v<schemaVersion>.<通し番号>` の tag を付ける。付けた tag は動かさない。
+- plugin の GitHub Actions (L16) が週に 1 回、自分が読める `schemaVersion` の最新の tag を調べる。同梱した版より新しければ、写しと plugin の版を変える PR を 1 本作り、保守者に review を依頼する。開いた PR があれば、新しく作らずに中身を最新の tag へ替える。
+- PR には、増えた行・変わった行・外れた行と、検査の結果を書く。検査は PR を作る前に同じ workflow の中で走らせる。`GITHUB_TOKEN` で作った PR では、別の検査の workflow が承認なしに走らないためである。workflow は merge しない。承認の後に main へ入ると、それが plugin の release になる。
+- 写しの隣の `source.json` に、tag・commit・file の SHA-256 を残し、検査で写しと照合する。plugin の repo で写しを手で直すことを防ぐためである。
+
+|案|採らなかった理由|
+|-|-|
+|plugin の workflow が週に 1 回調べ、PR を 1 本作る|採用。保守者は届いた PR を承認するだけで、GAS 図鑑の repo に plugin の repo への権限も要らない|
+|GAS 図鑑の repo が、変わるたびに plugin へ PR を送る|GAS 図鑑の側が plugin を知ることになり、書込みの権限も要る。1 行ごとに承認が要る|
+|保守者が release の時に手で写す|release の度の作業が増え、忘れると写しが古くなる|
+|plugin が実行時に最新の GAS 図鑑を読む|GAS 図鑑の repo に届かないと library を選べず、同梱した版と確認の証拠も結び付かない|
+
+**確認の script が `add-library` を呼ぶ方法**
+
+- GAS 図鑑の repo の `verify-library` は、確認を始める時に、plugin の最新の release の tag を一時 dir に取り、その中の `add-library` と雛形を使う。main や手元の作業中の code は使わない。利用者が受け取る物と同じ物で確かめるためである。
+- 呼ぶのは command だけとし、plugin の内部の module を import しない。約束は、scriptId と版を引数で渡すこと、合否を exit code で、決めた版と userSymbol を JSON で返すことの 3 つに限る。
+- 行には、使った release の版を今までどおり `verified.pluginVersion` に残す。plugin の tag は `v<版>` なので、版から code を 1 つに決められる。`verified` の項目は増やさない。
+- `add-library --fingerprint` は、固定する clasp の版・`add-library`・雛形から求めた hash を返す。行を確かめた版と最新の release でこの値が違う時だけ、確かめ直す。GAS 図鑑を取り込んだだけの release で確かめ直しが起きる循環を防ぐためである。
+
+**候補を GAS 図鑑と取り違えさせない方法**
+
+- `candidates.json` は、GAS 図鑑の repo の main でなく、収集だけが書く branch `candidates` に置く。毎日の自動の commit のために、main の承認の規則に例外を作らずに済む。
+- file の先頭に `"status": "unverified"` と、「動作を確かめていない候補であり、使えることを示さない」という `notice` を書く。行を入れる key は `candidates` とし、`tested-gas-libraries.json` の `libraries` と変える。
+- 行は scriptId の順に並べ、順位・合否・おすすめの印を持たせない。plugin とサイトは、この file を読まない。
+- 候補の一覧と順位の規則が公開になるので、順位そのものは秘密にしない。公開しないのは、候補を落とした理由と試した途中の結果である (NR-016)。非公式な記録が、作者への評価として読まれるのを防ぐためである。
+
+**Consequences:**
+
+- 利点: GAS 図鑑の行・plugin の code・サイトの page を、それぞれの repo だけで変えられる。
+- 利点: 毎日の収集と、確認のための権限が、利用者に配る plugin の repo に入らない。
+- 欠点: GAS 図鑑の承認の後に、取込みの承認がもう 1 回要る — Mitigation: 取込みは週に 1 回までの 1 本にまとめる。
+- 欠点: GAS 図鑑の変更が利用者に届くまで、最大 7 日と承認の待ちが加わる — Mitigation: 確かめ直しを期限の 30 日前から始める。壊れた library を急いで外す時は、保守者が workflow を手で起動できる。
+- 欠点: plugin の workflow が止まると、写しが古いままになる — Mitigation: 期限を過ぎた行は手元で使われなくなる (FR-063)。
+- 欠点: `add-library` の引数か `tested-gas-libraries.json` の形を変えると、読む側に影響する — Mitigation: 項目を足すだけの変更では `schemaVersion` を上げない。壊す変更では、新しい形を別の file で出し、古い形も 180 日は更新を続ける。`add-library` の約束を壊す時も、古い引数を 1 つ前の形として残す。
+
+GAS 図鑑の repo はまだ無い。作るまでは、下の「GAS 図鑑の repo の構成」と「GAS 図鑑の更新」を本書に置き、作る時にそちらへ移す。
+
 ## plugin repo の構成
 
 layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-security`) に合わせる。
@@ -276,15 +392,31 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 | L10 | `plugins/gas-clasp/src/library/*.ts` | `add-library`。FR-040〜FR-042・FR-044・FR-046・FR-047 の処理を行う。Bun で直接実行する (詳細は下の「GAS library の追加」) |
 | L11 | `plugins/gas-clasp/skills/adding-gas-library/SKILL.md` | library の追加の skill。L10 を呼び、型の作成 (FR-045)・初期設定の案内 (FR-043)・npm の提案 (FR-048) を行う |
 | L12 | `plugins/gas-clasp/skills/adding-gas-library/references/dts-conventions.md` | AI が型を作る時の規約 (下の「型の規約」) |
-| L13 | `plugins/gas-clasp/libraries/verified.json` | 確認済みの library の一覧の正本 (DR-009) |
-| L14 | `plugins/gas-clasp/src/verify/*.ts` | `verify-library` (FR-061) と、一覧の検査 (FR-062)。追加は L10 を呼ぶ |
+| L13 | `plugins/gas-clasp/libraries/tested-gas-libraries.json`・`source.json` | GAS 図鑑の repo の `tested-gas-libraries.json` の写しと、写した tag・commit・hash の記録 (DR-018)。手で直さない |
+| L14 | `scripts/import-registry.ts` | GAS 図鑑の取込み (FR-069)。tag を選び、L13 と plugin の版を変え、写しを照合する。plugin には同梱しない |
 | L15 | `plugins/gas-clasp/skills/building-gas-app/SKILL.md` | 作りたい物の作成の skill (FR-070〜FR-078・FR-080〜FR-085・FR-093・FR-094・FR-096・FR-097)。L7・L10・L13・L17・L18・L19 を使う |
-| L16 | `.github/workflows/verified-libraries.yml` | L13 と L17 の検査を PR で走らせる。main で L13 が変わった時と週に 1 回、サイトの deploy hook を呼ぶ。hook の URL は repo の secret に置く |
+| L16 | `.github/workflows/plugin-data.yml` | L13 と L17 の検査を PR で走らせる。週に 1 回と手での起動で L14 を走らせ、取込みの PR を作る。main で plugin の版が上がったら `v<版>` の tag を付ける |
 | L17 | `plugins/gas-clasp/pages/registered.json` | 登録した page の一覧の正本 (DR-012) |
 | L18 | `plugins/gas-clasp/src/page/*.ts` | `check-page` (FR-080・FR-082) と、登録のための `verify-page` (FR-086) |
 | L19 | `plugins/gas-clasp/src/workspace/*.ts` | 作業 folder の作成 (FR-015)・サービスの追加 (FR-093)・台帳の記録と照合 (FR-090・FR-095)・`CLAUDE.md` の区間の生成と更新 (FR-091・FR-092)。L7・L15・L18 が呼ぶ |
 
 アプリへの接続の file (`.mcp.json`・`connectors.md`・`connecting-apps` の skill) は、[mcp-connections.md](mcp-connections.md) の M1〜M3 で定める。
+
+## GAS 図鑑の repo の構成
+
+DR-018 で新設する repo の構成である。plugin には、どれも同梱しない。
+
+| id | path | 役割 |
+| --- | --- | --- |
+| R1 | `tested-gas-libraries.json` | GAS 図鑑の正本 (DR-009) |
+| R2 | branch `candidates` の `candidates.json` | 動作を確かめていない候補。R9 だけが書く |
+| R3 | `packages/collect/` | 候補を集める package |
+| R4 | `packages/verify/` | `verify-library` (FR-061。V3 の log の照合を含む) と、GAS 図鑑の検査 (FR-062)。plugin の release の `add-library` を呼ぶ |
+| R5 | `packages/maintain/` | GAS 図鑑の更新の準備の script (FR-064・FR-065・FR-067・FR-068)。前提の確認・検出・順位付け・PR と知らせを行い、確認は R4 を呼ぶ |
+| R6 | `.claude/skills/updating-tested-gas-libraries/SKILL.md` | 定期実行が呼ぶ保守用の skill。条件の判定 (U5)・V3 の実行 (U7)・説明の下書き (U8) の手順と、初回の設定の手順を持つ |
+| R7 | `.github/CODEOWNERS` | R1 の持ち主に保守者を書く。main の ruleset と合わせて、保守者の承認を必須にする (DR-016) |
+| R8 | `.github/workflows/tested-gas-libraries.yml` | R1 の検査を PR で走らせ、main で R1 が変わったら tag を付ける。週に 1 回、更新の準備が止まっていないかを見張る (FR-068) |
+| R9 | `.github/workflows/collect.yml` | 1 日 1 回 R3 を走らせ、変わった時だけ R2 を commit する |
 
 ## GAS の雛形の構成
 
@@ -402,7 +534,7 @@ Google のスプレッドシートの自動化と、社内 Web サイトを作�
 |-|-|-|-|
 |S1|project を調べる: 作業 folder では対象のサービス・ 雛形の印・元の `appsscript.json`・bundler の有無・型の範囲・既存の宣言|script (L10)|FR-040・FR-049|
 |S2|汎用の JavaScript library なら、npm での導入を提案する|AI (L11)|FR-048|
-|S3|版を決める。catalog にある library は確認済みの版を使う。無ければ `list-versions` → 資料の `"version"` → user の答えの順に使う|script (L10)。user に尋ねるのは AI|FR-041|
+|S3|版を決める。GAS 図鑑にある library は確認済みの版を使う。無ければ `list-versions` → 資料の `"version"` → user の答えの順に使う|script (L10)。user に尋ねるのは AI|FR-041|
 |S4|manifest の `dependencies.libraries` に行を足す。他の key は変えない|script (L10)|FR-040・FR-044|
 |S5|型を用意する。npm の型 package があれば入れ、無ければ source か仕様から作る|package は script (L10)、作成は AI (L11・L12)|FR-042・FR-045|
 |S6|`globals.d.ts` を manifest から作り直す|script (L10)|FR-046|
@@ -451,6 +583,61 @@ L12 には次を書く。
 - library 自身の `appsscript.json` が `developmentMode: true` の library に依存していれば、動作が予告なく変わりうることを user に示す。
 
 規約の内容は、Google の library の説明と dgs の規約を参考に、本 plugin で書き起こす。dgs の文書や型を写す場合は、MIT License の表示を付ける。
+
+## GAS 図鑑の更新
+
+DR-016 と DR-017 の流れを、知らせのきっかけから、GAS 図鑑の更新と plugin への取込みまで順に示す。U1〜U12 は GAS 図鑑の repo、U13 は plugin の repo で動く。担当の「自動」は script か GitHub Actions、「Claude」は定期実行の session である。1 回の実行で確かめる library は 1 件とし、開いておく更新の PR も 1 本までとする。どの PR も `tested-gas-libraries.json` を変えるので、並べると conflict しやすいためである。
+
+|順|段|処理|担当|失敗した時の扱い|FR|
+|-|-|-|-|-|-|
+|U1|きっかけ|保守者の Mac で、1 日 1 回、GAS 図鑑の repo の最新の main の worktree で定期実行を始める|自動 (Claude デスクトップ)|眠っていて逃した回は、起きた時に 1 回だけ走る。7 日動かなければ U11 が知らせる|FR-064|
+|U2|前提の確認|clasp と Chrome の account が試験用のものか、GitHub App の token が取れるか、R8 が有効かを調べ、plugin の最新の release を取る|自動 (R5)|確認を始めずに止め、直す操作を 1 つ示して U9 で知らせる。GitHub に書けない時は U11 が気付く|FR-064|
+|U3|検出|確かめ直す行を下の順で選ぶ。版の一覧は `clasp list-versions` で取る|自動 (R5)|取れなかった行は飛ばして次の日に試す。3 回続けて取れなければ知らせる|FR-064|
+|U4|候補の順位付け|U3 で選ぶ行が無い時だけ、候補の一覧から次の 1 件を選ぶ|自動 (R5)|候補の一覧を読めないか `schemaVersion` が未知なら、新しい候補だけを休み、U3 は続ける。状態の issue に理由を書く|FR-065|
+|U5|条件の判定|候補の repo と資料を読み、[mcp-connections.md](mcp-connections.md) の「確かめる library を選ぶ条件」を満たすかを、根拠の URL とともに判定する|Claude|満たさないか判断できない候補は、理由を手元の記録に残して次の候補へ進む。1 回の実行で 5 件まで見る|FR-065|
+|U6|追加と push (V1・V2)|`verify-library` が、library ごとの試験用のサービスで行う|自動 (R4)|下の「確認が落ちた時」に従う|FR-061|
+|U7|簡単な実行 (V3)|DR-017 の手順で実行し、`verify-library` が log を照合する|実行は Claude、照合は自動 (R4)、Google の許可は保守者|許可が要るか画面を操作できなければ、開く URL と押す所を U9 で知らせ、次の回に続きから進める。待つ間も、ほかの行と候補の確認は進める。値が違えば「確認が落ちた時」に従う|FR-061・FR-066|
+|U8|PR の用意|作業用の branch で行 (V4) を変え、検査を通して PR を作る。`summary` と `useCases` は Claude が下書きする|変更と検査は自動 (R4・R5)、下書きは Claude|検査が落ちれば PR を作らず、次の回に main から作り直す。2 回続けて落ちれば知らせる|FR-062・FR-067|
+|U9|知らせ|PR では保守者に review を依頼する。操作が要る時は、状態の issue に、すること 1 つを書いた comment で保守者を mention する|自動 (R5)|同じ用件では 7 日に 1 回だけ知らせ直す|FR-068|
+|U10|承認|PR の証拠を読み、承認して merge するか、理由を書いて閉じる|保守者|答えが無ければ GAS 図鑑は変わらず、行は期限で使われなくなる。閉じた PR は、library の版か候補の commit が変わるまで出し直さない|FR-067|
+|U11|見張り|週に 1 回、最後の実行から 7 日を過ぎたか、期限まで 14 日を切った行があるのに更新の PR が無いかを調べ、あれば保守者に知らせる|自動 (R8)|R8 が止まっていれば U2 が気付く|FR-068|
+|U12|版を付ける|main で R1 が変わると、新しい tag を付ける|自動 (R8)|付けられなければ、週に 1 回の見張りの時に付け直す。それまで plugin は前の tag を使う|FR-062|
+|U13|plugin への取込み|週に 1 回、新しい tag があれば取込みの PR を 1 本作る。保守者が承認して merge すると、plugin の release になる|PR は自動 (L16)、承認は保守者|検査が落ちれば PR を作らず、保守者を mention する issue を立てる。承認されるまで plugin は前の写しを使い、期限を過ぎた行は使わない|FR-069|
+
+**U3 で確かめ直す行の順**
+
+1. 期限 (`verifiedOn` から 180 日) まで 30 日を切った行。期限の近い順にする。
+2. 「動かない」という報告 (issue の template で受け、保守者が label を付けたもの) がある行。
+3. 確かめた版より新しい版がある行。
+4. 確かめた plugin の版と最新の release で、`add-library --fingerprint` の値が違う行 (DR-018)。plugin の release は確かめ直しを待たず、行は確かめ直しで落ちるまで期限内なら「使える」と扱う。
+
+U4 の候補の PR が承認を待っている間に確かめ直す行が出たら、候補の PR を閉じて後の回に回し、確かめ直しを先に進める。この閉じ方は、保守者が断ったとは数えない。
+
+**U4 の順位**
+
+- 候補の一覧は、同じ repo の branch `candidates` にある `candidates.json` (R2) を読む。使う項目は `scriptId`・`repositoryUrl`・`license`・`starCount`・`lastCommitAt`・`scriptAccess` である。
+- 除くもの: `license` が無い、`scriptAccess` が `accessible` でない、`tested-gas-libraries.json` にある、前に落ちるか断られてから `lastCommitAt` が変わっていない。
+- 順番は、scriptId で確認を頼まれたもの (作者を問わず、GAS 図鑑の repo の issue で受ける)、`starCount` の多いもの、`lastCommitAt` の新しいもの、scriptId の辞書順とする。
+- star の数は repo の人気を示すだけで、GAS library であることを示さない。2026-12-29 の候補 49 件では、除いた後に 37 件が残り、star の 1 位は clasp 本体の repo だった。そのため U5 で、scriptId が repo の library のものかを必ず確かめる。
+- 候補の一覧の値を `tested-gas-libraries.json` へ写さない。scriptId・license・版は、repo の資料と `verify-library` の結果から取り直す。
+
+**確認が落ちた時 (U6・U7)**
+
+|対象|扱い|
+|-|-|
+|network や Google の障害で落ちた|合否を決めず、次の回にやり直す。3 回続けば知らせる|
+|新しい候補が落ちた|行を書かず、手元の記録に残して次の候補へ進む。保守者には知らせない|
+|GAS 図鑑の行の新しい版が落ちた|今の行を変えない。期限まで 30 日を切っていれば、今の版で確かめ直す|
+|GAS 図鑑の行の今の版が、別の日の 2 回とも落ちた|行を外す PR を作り、落ちた段と log を示して承認を求める|
+
+**記録の置き場所**
+
+- 手元の記録: 試験用のサービスを置く作業 folder に、試した候補・落ちた理由・途中の段を残す。失っても、同じ候補をもう一度試すだけで済む。
+- 状態の issue: GAS 図鑑の repo の issue 1 件の本文に、最後の実行の日時・結果・待っている操作を上書きする。U11 はこの日時を読む。
+- PR の本文: library の名前と版・資料の URL・条件の判定の根拠・実行した関数・期待する値・実行 log・前の版との差を書く。
+- GAS 図鑑の repo は公開なので、issue と PR に、試験用の account の email・試験用の project の ID・候補を落とした理由を載せない (NR-016)。
+
+試験用のサービスは library ごとに 1 つを使い続ける。権限が増えない限り、Google の許可を求められないようにするためである (同じ project の版の変更だけで許可が保たれるかは、Phase 2 で確かめる)。clasp の login は、環境変数 `clasp_config_auth` で試験用の認証の file を指して、保守者の普段の login と分ける。
 
 ## 登録した page からの構築
 
