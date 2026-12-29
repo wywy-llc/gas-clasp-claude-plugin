@@ -24,6 +24,44 @@
 - 利点: 合否の判定を `bun run check` の 1 つの command にまとめられる。
 - 欠点: Bun 上の `clasp push` は未検証である — Mitigation: 非互換が出た時は Node で clasp を動かす経路へ切り替える ([plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) の Edge Cases の「Bun 上の clasp が非互換の error を出す」の行)。
 
+## DR-004: clasp を残し、認証を user 自身の OAuth client に替える
+
+**Status:** Accepted (decision ledger `did=0a7675e4`。user が C1 を選んだ)
+
+**Context:** clasp の README は、clasp に同梱された既定の OAuth client を 2027-03-01 に無効にすると告知している。廃止されるのは既定の client であり、clasp 本体の廃止の告知は 2026-12-29 の時点で見つかっていない。この日以降は、user が自分の Google Cloud project に作った OAuth client で login する必要がある。
+
+**Decision:** Google Cloud の personal mode で user 本人だけが使える Desktop app の OAuth client を作り、`bun x clasp login --creds <JSON の path>` で login する。build・push・library の追加は clasp のまま変えない。
+
+| id  | 案                                                     | 点  | 却下の理由                                                                                      |
+| --- | ------------------------------------------------------ | --- | ----------------------------------------------------------------------------------------------- |
+| C1  | clasp を残し、personal mode の OAuth client で login する | 76  | 採用                                                                                            |
+| C3  | Apps Script API を呼ぶ小さな client を Bun で自作する  | 51  | refresh token の保管を自前で負い、clasp を前提とする段をすべて書き直す                          |
+| C0  | 既定の OAuth client を使い続ける                       | 47  | 2027-03-01 以降は login できない                                                                |
+| C2  | clasp を community 版の `gws script` に替える          | 45  | release が 2026-03-31 で止まり、Google は開発の中心を `gwscli` に移した。client の作成も省けない |
+
+Google 公式の Workspace CLI (`gwscli`) は Apps Script の command を持たないので、clasp の代わりにならない。
+
+**Consequences:**
+
+- 利点: 変更が doctor の login の段に収まり、DR-001 と DR-003 の設計をそのまま使える。
+- 利点: personal mode の client は、アプリの審査が要らず、test user の token のように 7 日で期限が切れない。
+- 欠点: user の手操作に client の作成が 1 回加わる — Mitigation: doctor が作成の画面を開き、押す場所を示す。
+- 欠点: client secret を含む JSON が端末に残る — Mitigation: Claude と doctor は JSON の path だけを扱い、中身を出力しない (NR-001)。
+- 欠点: personal mode の client で clasp が動くことは未検証である — Mitigation: Phase 1 の最初に試し、動かない時は、OAuth の同意画面を手で設定した client に切り替える (公開状態が Testing の client は token が 7 日で切れるので、login のし直しが要る)。
+
+### login の段の判定
+
+`bun x clasp show-authorized-user --json` の出力で判定する。clasp 3.4.1 を Bun 1.5.0 で動かし、偽の認証情報で `clientType` の 2 つの値を確かめた。無効な token でも `loggedIn` は `true` になるので、`email` も見る。
+
+| 出力                                      | 判定 | 次の操作                                      |
+| ----------------------------------------- | ---- | --------------------------------------------- |
+| `loggedIn` が `false`                     | fail | client を作り、`--creds` を付けて login する  |
+| `clientType` が `google-provided`         | fail | 自分の client を作り、login し直す            |
+| `clientType` が `user-provided` で `email` が無い | fail | network を確かめ、作成済みの client で login し直す |
+| `clientType` が `user-provided` で `email` がある | pass | なし                                          |
+
+SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、`email` を取りに行くこの command を呼ばず、login の段を skip とする。
+
 ## plugin repo の構成
 
 layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-security`) に合わせる。
