@@ -1,6 +1,6 @@
 # gas-clasp-claude-plugin の MCP 接続の設計
 
-要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にあり、toolchain と GAS library の追加方式 (DR-008)・確認済みの library の一覧 (DR-009)・「使える」の基準 (DR-011) は [toolchain.md](toolchain.md) にある。本書は、スプレッドシートなどの各種アプリへ user 本人の権限で接続させるために、plugin にどの設定を持たせるかを決める。接続には MCP のほか、アプリ用の GAS library を使う経路 (P3) と、Google 公式の CLI を使う経路 (DR-005) を含める。
+要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にあり、toolchain と GAS library の追加方式 (DR-008)・確認済みの library の一覧 (DR-009)・「使える」の基準 (DR-011)・一覧の更新の仕組み (DR-016・DR-017) は [toolchain.md](toolchain.md) にある。本書は、スプレッドシートなどの各種アプリへ user 本人の権限で接続させるために、plugin にどの設定を持たせるかを決める。接続には MCP のほか、アプリ用の GAS library を使う経路 (P3) と、Google 公式の CLI を使う経路 (DR-005) を含める。
 
 接続の案内の対象は主の利用者 (初学者) で、実装は Phase 4 とする (plugin-spec.md の DR-006・DR-007)。P3 で使う library の追加だけは、Phase 2 で動く。
 
@@ -105,7 +105,7 @@ P2 の server は、次をすべて満たすものだけを M1 に入れる。
 
 ## 確かめる library を選ぶ条件
 
-保守者は、次をすべて満たす library だけを動作の確認 (`verify-library`) にかける。この条件を満たすだけでは「使える」とせず、[toolchain.md](toolchain.md) の DR-011 の V1〜V4 が通ってから `verified.json` に載せる。library を追加できるかの条件にもしない。一覧に無い library も、scriptId を渡せば追加できる (FR-040)。
+一覧の更新の準備 ([toolchain.md](toolchain.md) の DR-016) は、次をすべて満たす library だけを動作の確認 (`verify-library`) にかける。満たすかは Claude が repo と資料を読んで判定し、根拠の URL を PR に残す。保守者は承認の時にそれを見る。この条件を満たすだけでは「使える」とせず、DR-011 の V1〜V4 が通り、保守者が承認してから `verified.json` に載せる。library を追加できるかの条件にもしない。一覧に無い library も、scriptId を渡せば追加できる (FR-040)。
 
 - 公開の repo で code を確かめられ、その code が scriptId の library と対応すると README などに書かれている。
 - アプリへの認証は user の GAS project の中で行い、secret を plugin と Claude に渡さない。
@@ -122,7 +122,7 @@ P2 の server は、次をすべて満たすものだけを M1 に入れる。
 | A2 | Slack | P1 | 公式 connector がある (`https://mcp.slack.com/mcp`) |
 | A3 | Notion | P1 | 公式 connector がある (`https://mcp.notion.com/mcp`) |
 | A4 | kintone | 対象外 (2026-12-21 に user が除外) | registry に connector が無い。公式の [kintone/mcp-server](https://github.com/kintone/mcp-server) は手元で動く server で、username と password か API token を使い、OAuth に対応していない。そのため P2 の条件を満たさない |
-| A5 | マネーフォワード クラウド請求書 ([mf-invoice-api](https://github.com/wywy-llc/mf-invoice-api)) | P3 (2026-12-21 に対象に戻し、2026-12-29 から DR-008 の方式で追加する) | registry にマネーフォワードの connector は無い。GAS の library で、動作の確認はまだしていない。Phase 2 で最初に確かめ、通れば `verified.json` に載せる。載せる値は scriptId `1kAOHBDg2JgIT2rRNKIK_x1iERg0Q4IF1uulKs7Q_g8jAn_Y75906TtQ4`・userSymbol `MfInvoiceApi`・型の npm 名 `@wywyjp/mf-invoice-api-types`・資料 `https://wywy-llc.github.io/mf-invoice-api/llms.txt` である。初期設定は llms-full.txt にあり、MF アプリポータルで redirect URI と認証方式 `CLIENT_SECRET_POST` を指定して client を登録し、Script Properties に `CLIENT_ID` と `CLIENT_SECRET` を置き、top-level に `mfCallback` を定義し、redirect URI に利用者側の scriptId を使う |
+| A5 | マネーフォワード クラウド請求書 ([mf-invoice-api](https://github.com/wywy-llc/mf-invoice-api)) | P3 (2026-12-21 に対象に戻し、2026-12-29 から DR-008 の方式で追加する) | registry にマネーフォワードの connector は無い。GAS の library で、動作の確認はまだしていない。Phase 2 で、保守者が scriptId で頼んで最初に確かめ、通って承認されれば `verified.json` に載せる。載せる値は scriptId `1kAOHBDg2JgIT2rRNKIK_x1iERg0Q4IF1uulKs7Q_g8jAn_Y75906TtQ4`・userSymbol `MfInvoiceApi`・型の npm 名 `@wywyjp/mf-invoice-api-types`・資料 `https://wywy-llc.github.io/mf-invoice-api/llms.txt` である。初期設定は llms-full.txt にあり、MF アプリポータルで redirect URI と認証方式 `CLIENT_SECRET_POST` を指定して client を登録し、Script Properties に `CLIENT_ID` と `CLIENT_SECRET` を置き、top-level に `mfCallback` を定義し、redirect URI に利用者側の scriptId を使う |
 | A6 | Google Chat | P4 (2026-12-29 に DR-005 で追加) | registry の検索に公式 connector が出ない。`gwscli` の `chat` で読取りと送信ができる |
 | A7 | Google Tasks | P4 (同上) | registry の検索に公式 connector が出ない。`gwscli` の `tasks` で一覧・作成・更新ができる |
 | A8 | Google の連絡先 (People API) | P4 (同上) | registry の検索に公式 connector が出ない。`gwscli` の `people` で検索ができる。組織の directory の検索には Google Workspace の account が要る |

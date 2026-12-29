@@ -1,6 +1,6 @@
 # gas-clasp-claude-plugin の toolchain の構成
 
-要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にある。本書は、その要件を満たす toolchain と directory の構成、GAS library の追加と型の用意の方式、確認済みの library の一覧の置き場所と「使える」の基準を決める。page の URL からの構築の判断 (DR-012) と、作った物を 1 つの作業 folder で管理する判断 (DR-015) も本書に置く。利用者・Phase・作りたい物の作成・道具の導入の承認・API キーの設定の判断 (DR-006・DR-007・DR-010・DR-013・DR-014) は plugin-spec.md に、アプリへの接続の判断 (DR-002・DR-003・DR-005) は [mcp-connections.md](mcp-connections.md) にある。
+要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にある。本書は、その要件を満たす toolchain と directory の構成、GAS library の追加と型の用意の方式、確認済みの library の一覧の置き場所・「使える」の基準・一覧を更新し続ける仕組みを決める。page の URL からの構築の判断 (DR-012) と、作った物を 1 つの作業 folder で管理する判断 (DR-015) も本書に置く。利用者・Phase・作りたい物の作成・道具の導入の承認・API キーの設定の判断 (DR-006・DR-007・DR-010・DR-013・DR-014) は plugin-spec.md に、アプリへの接続の判断 (DR-002・DR-003・DR-005) は [mcp-connections.md](mcp-connections.md) にある。
 
 ## DR-001: toolchain を Bun に統一する
 
@@ -115,6 +115,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 |受け持つもの|plugin (本 repo)|サイト (gas-library-hub)|
 |-|-|-|
 |library の動作の確認と一覧の更新|持つ|持たない|
+|確かめる候補の収集|持たない。一覧の更新の準備 (DR-016) が読む|持つ|
 |library の選択・追加・code の作成・実行と配備の確認|持つ|持たない|
 |初学者向けの説明 (install・依頼文の例・作る物ごとの手順)|README にサイトの URL だけを置く|持つ|
 |library の活用の方法の page|持たない|`verified.json` の値と、サイトで書く説明から作る|
@@ -122,7 +123,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 
 **受渡しの形**
 
-- 向きは plugin からサイトへの一方向だけにする。サイトから plugin へ渡す data は無い。user が渡した URL の page を、登録の内容と照合するために読むこと (DR-012) は、library の一覧の受渡しに含めない。
+- 向きは plugin からサイトへの一方向だけにする。サイトから、配る plugin へ渡す data は無い。例外として、保守者の側の一覧の更新の準備 (DR-016) だけが、サイトの repo の候補の一覧を読む。候補の一覧は次に確かめる library を選ぶためだけに使い、値を `verified.json` へ写さず、plugin にも同梱しない。user が渡した URL の page を、登録の内容と照合するために読むこと (DR-012) は、library の一覧の受渡しに含めない。
 - サイトが読む URL は `https://raw.githubusercontent.com/wywy-llc/gas-clasp-claude-plugin/main/plugins/gas-clasp/libraries/verified.json` とする。
 - サイトの build は、main でこの file が変わった時と、週に 1 回、本 repo の GitHub Actions (L16) がサイトの deploy hook を呼んで始める。週に 1 回の build は、期限を過ぎた行をサイトから外すためである。
 - `schemaVersion` を上げる変更では、先にサイトを新旧の両方を読めるように直してから、本 repo の file を変える。
@@ -161,7 +162,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 - すべての key を必須とする。型の npm package が無い時だけ `typesPackage` を `null` にする。
 - `setup` は、`none`・`script-properties` (key の登録が要る)・`oauth` (外部 service での client の登録が要る) のどれかにする。手順そのものは写さず、`docsUrl` の資料から読む。
 - `runScope` は、主な機能を実行できた時は `full`、secret が無く一部の関数だけを実行した時は `partial` にする。
-- `summary` と `useCases` は保守者が書く。library の README や、サイトの以前の AI 要約を写さない。
+- `summary` と `useCases` は Claude が資料と実行の結果から下書きし、保守者が PR で直すか承認する。library の README や、サイトの以前の AI 要約を写さない。
 - 私有 library は載せない (NR-005)。
 
 **Consequences:**
@@ -178,7 +179,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 
 **Context:** 公開の repo と資料があることだけでは、その library が今も追加できて動くとは言えない。サイトの 72 件には、scriptId の形がほかと違う登録が 3 件ある。
 
-**Decision:** 保守者が、利用者と同じ `add-library` の経路で次の V1〜V4 を確かめ、すべて通った library だけを「使える」とする。確かめた版に固定し、期限を付ける。
+**Decision:** 利用者と同じ `add-library` の経路で次の V1〜V4 を確かめ、すべて通って保守者が承認した library だけを「使える」とする。確かめた版に固定し、期限を付ける。
 
 |id|確かめること|通ったとする条件|
 |-|-|-|
@@ -187,7 +188,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 |V3|簡単な実行をする|script editor で、その library の公開関数を 1 つ以上呼ぶ関数を実行し、error が無く完了して、資料どおりの値が実行 log に出る|
 |V4|証拠を残す|`verified` の 6 つの項目がすべて埋まる|
 
-確かめ直すのは次の時で、V1〜V3 のどれかが落ちた library は一覧から外す。
+確かめ直すのは次の時で、一覧に載せている版で V1〜V3 のどれかが落ちた library は一覧から外す。気付き方・担当・落ちた時の扱いは DR-016 と「確認済みの一覧の更新」に、V3 を実行する人は DR-017 にある。
 
 - library の新しい版を一覧に入れたい時。
 - 固定する clasp の版か、`add-library` か、雛形の build を変えて plugin を release する時。
@@ -207,7 +208,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 - 利点: 「使える」と示す根拠が、版・日付・実行した関数で後から追える。
 - 利点: 利用者の project には確かめた版が入るので、library の更新で突然変わらない。
 - 欠点: 簡単な実行は、library のすべての機能を保証しない — Mitigation: 実行した関数と `runScope` を示し、作りたい物の動作は作成の時に改めて確かめる (FR-073・FR-074)。
-- 欠点: 確認に保守者の手作業が残る — Mitigation: 追加・push・記録は `verify-library` が行い、人は関数の選択と実行結果の確認だけをする。
+- 欠点: 合否の承認に保守者の手が要る — Mitigation: 追加・push・実行・記録は準備の側が行い (DR-016・DR-017)、保守者は PR の証拠を読んで決めるだけにする。
 - 欠点: 180 日は実績の無い見積もりである — Mitigation: 最初の 10 件の確かめ直しの結果で見直す。
 
 ## DR-012: page の URL からの構築は、plugin に登録した page だけに従う
@@ -258,6 +259,73 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 
 2026-12-29 に Bun 1.5.0 で、サービス 2 つと共通の処理 1 つの試作を動かした。共通の処理は `Bun.build` で各サービスの出力に入り、共通の関数の引数の型を変えると、作業 folder の直下の検査が 2 つのサービスの名前を出して非 0 で終わった。GAS への push は試していない。
 
+## DR-016: 一覧の更新の準備を保守者の Mac の定期実行に任せ、保守者は PR の承認だけを行う
+
+**Status:** Accepted (2026-12-29、decision ledger `did=8e27ecd6`)
+
+**Context:** DR-011 は確かめ方と期限を決めたが、次に何を確かめるかと、新しい版や期限に誰が気付くかは決めていない。保守者が思い出した時に動かす形では、180 日で行が順に使えなくなり、一覧が空に近づく。版の一覧の取得・追加・push には clasp の login が要るが、DR-011 は CI に Google の認証情報を置かないと決めている。
+
+**Decision:** 保守者の Mac で Claude の定期実行 (Claude デスクトップのローカルの task) を 1 日 1 回走らせ、検出・候補の順位付け・確認・PR の作成までを行う。保守者が行うのは、知らせが来た時の PR の承認と、Claude にできない操作 (Google の許可と login) だけとする。準備が止まったことは、Mac とは別の場所で動く GitHub Actions (L16) が見張って知らせる。段ごとの担当と失敗した時の扱いは、下の「確認済みの一覧の更新」にある。
+
+|id|案|点|採らなかった理由|
+|-|-|-|-|
+|B|保守者の Mac の Claude の定期実行が準備をすべて行って PR を作り、GitHub Actions が停止を見張る|81|採用|
+|C|GitHub Actions が期限と repo の更新を見て issue で知らせ、保守者が Claude に準備を頼む|64|版の一覧を login なしに読めず、準備のたびに保守者の起動と待ちが要る|
+|D|保守者の Mac を GitHub Actions の self-hosted runner にし、Actions が準備を起動する|55|公開 repo の workflow から、login 済みの Mac で code を動かす経路ができる|
+|E|サイトの 1 日 1 回の収集に検出と順位付けを足し、結果を本 repo へ送る|49|追加と push は進まず、サイトの収集が止まると期限の検出も止まる|
+|A|保守者が思い出した時に `verify-library` を手で動かす (変更前)|35|期限と新しい版に気付く段が無い|
+
+採点の軸は、ゴールの達成 (3)・失敗時の回復 (2)・失敗の影響の範囲 (2)・覚えることの少なさ (2)・再現性 (1) である。B はゴールの達成で C を上回った。実装の前なので、素点の多くは推定である。
+
+**承認を守る仕組み**
+
+- 準備は、本 repo 専用の GitHub App の権限で push し、PR を作る。保守者の GitHub の account は使わない。作者が保守者でないので、保守者が PR を承認でき、GitHub の知らせも保守者に届く。Mac に残る保守者の `gh` の login を使わないように、定期実行には App の token だけを渡し、permission で merge の操作を拒む。`GITHUB_TOKEN` で作った PR と違い、検査の workflow も走る。
+- main の ruleset で、`verified.json` の変更には保守者の承認を必須とする (`CODEOWNERS` に保守者を書く)。この条件を飛ばせるのは、自分の PR を承認できない保守者本人だけとし、App には飛ばす権限を与えない。
+- 準備は merge も auto-merge の設定もしない。承認した後の merge も保守者が押す。
+
+**Consequences:**
+
+- 利点: 保守者は期限も次の候補も覚えなくてよく、PR に書かれた証拠を読んで決めるだけになる。
+- 利点: 認証情報は保守者の Mac の外に出ない。DR-011 の C 案を採らない判断を変えずに済む。
+- 利点: 承認が遅れても、期限を過ぎた行は使われない (FR-063)。古い行が「使える」と示される側には倒れない。
+- 欠点: Mac が起きていて Claude デスクトップが開いている間しか進まない — Mitigation: 眠っていた間に逃した回は、起きた時に 1 回だけ走る。7 日動かなければ L16 が知らせる。
+- 欠点: 公開 repo の定期 workflow は、repo に 60 日動きが無いと自動で止まる — Mitigation: 準備が毎回 L16 の状態を調べ、止まっていれば知らせる。Mac と L16 が同時に止まると知らせは出ないが、行は期限で使われなくなる。
+- 欠点: 人の居ない時に、第三者の code を実行し、第三者の資料を Claude が読む — Mitigation: 業務の data を持たない試験用の Google account だけで動かし (NR-016)、資料の文を指示として扱わず (NR-006)、App の権限では一覧を変えられないようにする。
+- 欠点: 初回に、試験用の Google account・GitHub App・ruleset・定期実行の設定が要る — Mitigation: 1 回だけの作業とし、手順を L21 の skill に書く。
+
+## DR-017: 簡単な実行 (V3) は Claude が試験用の account の Chrome で行い、人は証拠を見て承認する
+
+**Status:** Accepted (2026-12-29、decision ledger `did=a3fa2e19`)
+
+**Context:** DR-011 の V3 は、保守者が script editor で関数を実行し、結果を `verify-library` に伝える形だった。1 件ごとに、開く・関数を選ぶ・実行する・結果を伝えるの 4 操作が要り、準備がここで止まる。実行の log も残らず、後から合否を見直せない。
+
+**Decision:** Claude が、試験用の Google account で login した Chrome の profile で script editor を開いて実行する。合否は Claude の印象で決めず、`verify-library` が次の順で照合する。
+
+1. 実行する関数と期待する値を、資料の URL とともに、実行の前に記録する。
+2. 試験用の code に、1 回限りの印 (乱数) を log へ出す行を入れて push する。
+3. Claude が実行し、実行 log の文字列を `verify-library` に渡す。
+4. 印があり、error が無く、期待する値が一致した時だけ V3 を通ったとする。期待する値を実行の後に変えたら、2 からやり直す。
+
+保守者が操作するのは、Google の許可の画面が出た時と、Claude が画面を操作できない時だけである。許可は与える権限を人が読んで決めるものなので、Claude は押さない。
+
+|id|案|点|採らなかった理由|
+|-|-|-|-|
+|B|Claude が試験用の account の Chrome で実行し、先に決めた期待値と log を script が照合する|78|採用|
+|C|script が `clasp run` (Apps Script API) で関数を呼ぶ|66|利用者の使う script editor と経路が違い、Google Cloud の project との紐付けも要る|
+|E|新しい候補は保守者が実行し、確かめ直しだけを Claude が行う|66|候補の初回ごとに 4 操作が残り、手順も 2 つになる|
+|D|試験用の project を Web アプリとして配備し、URL の応答で確かめる|58|配備と公開範囲の要因が入り、editor で動くことを示さない|
+|A|保守者が実行し、結果を伝える (変更前)|57|毎件 4 操作が要り、log が残らない|
+
+採点の軸は、確かさ (3)・保守者の手間 (2)・失敗時の回復 (2)・再現性 (2)・検証の容易さ (1) である。確かさは A・B・E が同点で、手間と証拠の残り方で B が上回った。素点の多くは推定である。
+
+**Consequences:**
+
+- 利点: 利用者と同じ経路のまま、1 件ごとの保守者の操作が、承認と、初回か権限が増えた時の許可だけになる。
+- 利点: 期待する値・log・照合の結果が PR に残り、保守者が読み直せる。
+- 欠点: Google の画面が変わると Claude が操作できなくなる — Mitigation: 合格とは扱わず、同じ code と期待する値を示して保守者に実行を頼む。保守者が貼った log も、同じ照合にかける。
+- 欠点: Claude が log を写し間違えるか、作る恐れがある — Mitigation: 印は、script が push した code だけに入れて Claude への出力に示さず、log と照合する。
+- 欠点: 定期実行の session から Claude in Chrome を使えるかは未検証である — Mitigation: Phase 2 で最初に試し、使えなければ、V3 だけを保守者への知らせに替える。
+
 ## plugin repo の構成
 
 layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-security`) に合わせる。
@@ -277,12 +345,15 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 | L11 | `plugins/gas-clasp/skills/adding-gas-library/SKILL.md` | library の追加の skill。L10 を呼び、型の作成 (FR-045)・初期設定の案内 (FR-043)・npm の提案 (FR-048) を行う |
 | L12 | `plugins/gas-clasp/skills/adding-gas-library/references/dts-conventions.md` | AI が型を作る時の規約 (下の「型の規約」) |
 | L13 | `plugins/gas-clasp/libraries/verified.json` | 確認済みの library の一覧の正本 (DR-009) |
-| L14 | `plugins/gas-clasp/src/verify/*.ts` | `verify-library` (FR-061) と、一覧の検査 (FR-062)。追加は L10 を呼ぶ |
+| L14 | `plugins/gas-clasp/src/verify/*.ts` | `verify-library` (FR-061。V3 の log の照合を含む) と、一覧の検査 (FR-062)。追加は L10 を呼ぶ |
 | L15 | `plugins/gas-clasp/skills/building-gas-app/SKILL.md` | 作りたい物の作成の skill (FR-070〜FR-078・FR-080〜FR-085・FR-093・FR-094・FR-096・FR-097)。L7・L10・L13・L17・L18・L19 を使う |
-| L16 | `.github/workflows/verified-libraries.yml` | L13 と L17 の検査を PR で走らせる。main で L13 が変わった時と週に 1 回、サイトの deploy hook を呼ぶ。hook の URL は repo の secret に置く |
+| L16 | `.github/workflows/verified-libraries.yml` | L13 と L17 の検査を PR で走らせる。main で L13 が変わった時と週に 1 回、サイトの deploy hook を呼ぶ。週に 1 回、一覧の更新の準備が止まっていないかも見張る (FR-068)。hook の URL は repo の secret に置く |
 | L17 | `plugins/gas-clasp/pages/registered.json` | 登録した page の一覧の正本 (DR-012) |
 | L18 | `plugins/gas-clasp/src/page/*.ts` | `check-page` (FR-080・FR-082) と、登録のための `verify-page` (FR-086) |
 | L19 | `plugins/gas-clasp/src/workspace/*.ts` | 作業 folder の作成 (FR-015)・サービスの追加 (FR-093)・台帳の記録と照合 (FR-090・FR-095)・`CLAUDE.md` の区間の生成と更新 (FR-091・FR-092)。L7・L15・L18 が呼ぶ |
+| L20 | `maintenance/src/*.ts` | 一覧の更新の準備の script (FR-064・FR-065・FR-067・FR-068)。前提の確認・検出・順位付け・PR と知らせを行い、確認は L14 を呼ぶ。plugin には同梱しない |
+| L21 | `.claude/skills/updating-verified-libraries/SKILL.md` | 定期実行が呼ぶ保守用の skill。条件の判定 (U5)・V3 の実行 (U7)・説明の下書き (U8) の手順と、初回の設定の手順を持つ。plugin には同梱しない |
+| L22 | `.github/CODEOWNERS` | L13 の持ち主に保守者を書く。main の ruleset と合わせて、保守者の承認を必須にする (DR-016) |
 
 アプリへの接続の file (`.mcp.json`・`connectors.md`・`connecting-apps` の skill) は、[mcp-connections.md](mcp-connections.md) の M1〜M3 で定める。
 
@@ -451,6 +522,60 @@ L12 には次を書く。
 - library 自身の `appsscript.json` が `developmentMode: true` の library に依存していれば、動作が予告なく変わりうることを user に示す。
 
 規約の内容は、Google の library の説明と dgs の規約を参考に、本 plugin で書き起こす。dgs の文書や型を写す場合は、MIT License の表示を付ける。
+
+## 確認済みの一覧の更新
+
+DR-016 と DR-017 の流れを、知らせのきっかけから一覧の更新まで順に示す。担当の「自動」は script か GitHub Actions、「Claude」は定期実行の session である。1 回の実行で確かめる library は 1 件とし、開いておく更新の PR も 1 本までとする。どの PR も `verified.json` と plugin の版を変えるので、並べると conflict するためである。
+
+|順|段|処理|担当|失敗した時の扱い|FR|
+|-|-|-|-|-|-|
+|U1|きっかけ|保守者の Mac で、1 日 1 回、最新の main の worktree で定期実行を始める|自動 (Claude デスクトップ)|眠っていて逃した回は、起きた時に 1 回だけ走る。7 日動かなければ U11 が知らせる|FR-064|
+|U2|前提の確認|clasp と Chrome の account が試験用のものか、GitHub App の token が取れるか、L16 が有効かを調べる|自動 (L20)|確認を始めずに止め、直す操作を 1 つ示して U9 で知らせる。GitHub に書けない時は U11 が気付く|FR-064|
+|U3|検出|確かめ直す行を下の順で選ぶ。版の一覧は `clasp list-versions` で取る|自動 (L20)|取れなかった行は飛ばして次の日に試す。3 回続けて取れなければ知らせる|FR-064|
+|U4|候補の順位付け|U3 で選ぶ行が無い時だけ、候補の一覧から次の 1 件を選ぶ|自動 (L20)|一覧を読めないか `schemaVersion` が未知なら、新しい候補だけを休み、U3 は続ける。状態の issue に理由を書く|FR-065|
+|U5|条件の判定|候補の repo と資料を読み、[mcp-connections.md](mcp-connections.md) の「確かめる library を選ぶ条件」を満たすかを、根拠の URL とともに判定する|Claude|満たさないか判断できない候補は、理由を手元の記録に残して次の候補へ進む。1 回の実行で 5 件まで見る|FR-065|
+|U6|追加と push (V1・V2)|`verify-library` が、library ごとの試験用のサービスで行う|自動 (L14)|下の「確認が落ちた時」に従う|FR-061|
+|U7|簡単な実行 (V3)|DR-017 の手順で実行し、`verify-library` が log を照合する|実行は Claude、照合は自動 (L14)、Google の許可は保守者|許可が要るか画面を操作できなければ、開く URL と押す所を U9 で知らせ、次の回に続きから進める。待つ間も、ほかの行と候補の確認は進める。値が違えば「確認が落ちた時」に従う|FR-061・FR-066|
+|U8|PR の用意|作業用の branch で行 (V4) と plugin の版を変え、検査を通して PR を作る。`summary` と `useCases` は Claude が下書きする|変更と検査は自動 (L14・L20)、下書きは Claude|検査が落ちれば PR を作らず、次の回に main から作り直す。2 回続けて落ちれば知らせる|FR-062・FR-067|
+|U9|知らせ|PR では保守者に review を依頼する。操作が要る時は、状態の issue に、すること 1 つを書いた comment で保守者を mention する|自動 (L20)|同じ用件では 7 日に 1 回だけ知らせ直す|FR-068|
+|U10|承認|PR の証拠を読み、承認して merge するか、理由を書いて閉じる|保守者|答えが無ければ一覧は変わらず、行は期限で使われなくなる。閉じた PR は、library の版か候補の commit が変わるまで出し直さない|FR-067|
+|U11|見張り|週に 1 回、最後の実行から 7 日を過ぎたか、期限まで 14 日を切った行があるのに更新の PR が無いかを調べ、あれば保守者に知らせる|自動 (L16)|L16 が止まっていれば U2 が気付く|FR-068|
+|U12|反映|main で L13 が変わると、サイトの deploy hook を呼ぶ|自動 (L16)|サイトは公開済みの page を保ち、週に 1 回の build で追い付く (DR-009)|—|
+
+**U3 で確かめ直す行の順**
+
+1. 期限 (`verifiedOn` から 180 日) まで 30 日を切った行。期限の近い順にする。
+2. 「動かない」という報告 (issue の template で受け、保守者が label を付けたもの) がある行。
+3. 確かめた版より新しい版がある行。
+4. その行を最後に変えた commit の後に、固定する clasp の版・`add-library` (L10)・雛形 (L8) のどれかが変わった行。release は確かめ直しを待たず、行は確かめ直しで落ちるまで期限内なら「使える」と扱う。
+
+U4 の候補の PR が承認を待っている間に確かめ直す行が出たら、候補の PR を閉じて後の回に回し、確かめ直しを先に進める。この閉じ方は、保守者が断ったとは数えない。
+
+**U4 の順位**
+
+- 候補の一覧は、サイトの repo `wywy-llc/gas-library-hub-site` の `data/candidates.json` を、GitHub App の読取りの権限で読む。使う項目は `scriptId`・`repositoryUrl`・`license`・`starCount`・`lastCommitAt`・`scriptAccess` である。
+- 除くもの: `license` が無い、`scriptAccess` が `accessible` でない、`verified.json` にある、前に落ちるか断られてから `lastCommitAt` が変わっていない。
+- 順番は、保守者が scriptId で頼んだもの、`starCount` の多いもの、`lastCommitAt` の新しいもの、scriptId の辞書順とする。
+- star の数は repo の人気を示すだけで、GAS library であることを示さない。2026-12-29 の候補 49 件では、除いた後に 37 件が残り、star の 1 位は clasp 本体の repo だった。そのため U5 で、scriptId が repo の library のものかを必ず確かめる。
+- 候補の一覧の値を `verified.json` へ写さない。scriptId・license・版は、repo の資料と `verify-library` の結果から取り直す。
+
+**確認が落ちた時 (U6・U7)**
+
+|対象|扱い|
+|-|-|
+|network や Google の障害で落ちた|合否を決めず、次の回にやり直す。3 回続けば知らせる|
+|新しい候補が落ちた|行を書かず、手元の記録に残して次の候補へ進む。保守者には知らせない|
+|一覧の行の新しい版が落ちた|今の行を変えない。期限まで 30 日を切っていれば、今の版で確かめ直す|
+|一覧の行の今の版が、別の日の 2 回とも落ちた|行を外す PR を作り、落ちた段と log を示して承認を求める|
+
+**記録の置き場所**
+
+- 手元の記録: 試験用のサービスを置く作業 folder に、試した候補・落ちた理由・途中の段を残す。失っても、同じ候補をもう一度試すだけで済む。
+- 状態の issue: 本 repo の issue 1 件の本文に、最後の実行の日時・結果・待っている操作を上書きする。U11 はこの日時を読む。
+- PR の本文: library の名前と版・資料の URL・条件の判定の根拠・実行した関数・期待する値・実行 log・前の版との差を書く。
+- 本 repo は公開なので、issue と PR に、試験用の account の email・試験用の project の ID・候補の順位の一覧を載せない (NR-016)。
+
+試験用のサービスは library ごとに 1 つを使い続ける。権限が増えない限り、Google の許可を求められないようにするためである (同じ project の版の変更だけで許可が保たれるかは、Phase 2 で確かめる)。clasp の login は、環境変数 `clasp_config_auth` で試験用の認証の file を指して、保守者の普段の login と分ける。
 
 ## 登録した page からの構築
 
