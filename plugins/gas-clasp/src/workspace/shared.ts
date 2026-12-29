@@ -1,6 +1,7 @@
 // 2 つ以上のサービスで使う処理の置き場所を作る (FR-097)。
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isPlainJs } from "../../templates/workspace/tools/build.ts";
 import { isRecord, listServiceDirs, writeFileAtomic } from "../../templates/workspace/tools/ledger.ts";
 import { ServiceError } from "./service.ts";
 import { readJsonObject, serviceDir } from "./target.ts";
@@ -22,6 +23,10 @@ export function shareCode(root: string, name: string, ids: readonly string[]): s
   }
   const unknown = ids.filter((id) => !listServiceDirs(root).includes(id));
   if (unknown.length > 0) throw new ServiceError(`「${unknown.join("・")}」というサービスは無い`);
+  const plain = ids.filter((id) => isPlainJs(serviceDir(root, id)));
+  if (plain.length > 0) {
+    throw new ServiceError(`JavaScript のサービスは shared/ の処理を読み込めない: ${plain.join("・")}`);
+  }
   const users = [...new Set([...usersOf(root, name), ...ids])];
   if (users.length < 2) {
     throw new ServiceError("1 つのサービスだけが使う処理は shared/ に移さない。次に: 使うサービスを 2 つ以上渡す");

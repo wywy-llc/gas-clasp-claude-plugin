@@ -9,7 +9,7 @@ import { type DoctorDeps, type DoctorOptions, runDoctor } from "./doctor.ts";
 export const DOCTOR_HELP = `doctor [--check] [--workspace <path>] [--service <id>]
   検査と修正: --approve-tools --creds <JSON の path> --approve-root-dir --approve-push
   CLAUDE.md : --approve-claude-md | --append-claude-md
-  サービス  : (--new [--type sheets|standalone] | --clone <scriptId か URL>) --id <id> --name <名前> --purpose <目的>`;
+  サービス  : (--new [--type sheets|standalone] [--js] | --clone <scriptId か URL>) --id <id> --name <名前> --purpose <目的>`;
 
 export class UsageError extends Error {
   override readonly name = "UsageError";
@@ -26,6 +26,7 @@ export function parseDoctorOptions(argv: readonly string[]): DoctorOptions {
       creds: { type: "string" },
       new: { type: "boolean", default: false },
       type: { type: "string", default: "sheets" },
+      js: { type: "boolean", default: false },
       clone: { type: "string" },
       id: { type: "string" },
       name: { type: "string" },
@@ -50,7 +51,7 @@ export function parseDoctorOptions(argv: readonly string[]): DoctorOptions {
       source:
         values.clone !== undefined
           ? { kind: "clone", scriptId: values.clone }
-          : { kind: "new", container: values.type },
+          : { kind: "new", container: values.type, language: values.js ? "js" : "ts" },
     };
   }
   return {

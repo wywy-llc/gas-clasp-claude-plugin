@@ -25,7 +25,12 @@ import { parseScriptId } from "../shared/script-id.ts";
 import { PLUGIN_ROOT } from "../shared/versions.ts";
 
 export type ServiceSource =
-  | { readonly kind: "new"; readonly container: "sheets" | "standalone" }
+  | {
+      readonly kind: "new";
+      readonly container: "sheets" | "standalone";
+      /** 省くと TypeScript。js は、bundler を使わずに書いた file をそのまま送る (FR-022)。 */
+      readonly language?: "ts" | "js";
+    }
   | { readonly kind: "clone"; readonly scriptId: string };
 
 export interface ServiceRequest {
@@ -134,7 +139,8 @@ function placeService(
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(staging, { recursive: true });
   try {
-    copyTemplate(join(PLUGIN_ROOT, "templates", "gas-ts"), staging, request.id);
+    const language = request.source.kind === "new" ? (request.source.language ?? "ts") : "ts";
+    copyTemplate(join(PLUGIN_ROOT, "templates", `gas-${language}`), staging, request.id);
     const manifest: unknown = JSON.parse(readFileSync(join(pulled, "appsscript.json"), "utf8"));
     if (!isRecord(manifest)) throw new ServiceError("appsscript.json の形が違う");
     if (request.source.kind === "clone") {

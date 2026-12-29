@@ -54,7 +54,7 @@ sh "${CLAUDE_PLUGIN_ROOT}/bin/bootstrap.sh" <command> [引数]
 
 ## 環境とサービスの追加
 
-`doctor --new --type sheets --id <id> --name <名前> --purpose <目的>` を打つ。`--type` は、表と結び付ける時は `sheets`、表を使わない時は `standalone` にする。作業 folder が無い時も、2 つ目のサービスを足す時も同じ command である。fail が出たら、skill `gas-clasp:setting-up-gas` に従って直す。2 つ目からは、道具の導入と login を求められない。
+`doctor --new --type sheets --id <id> --name <名前> --purpose <目的>` を打つ。`--type` は、表と結び付ける時は `sheets`、表を使わない時は `standalone` にする。本人が TypeScript でなく JavaScript を選んだ時だけ `--js` を付ける。JavaScript のサービスでは build をせず、`src/` の file がそのまま送られる。作業 folder が無い時も、2 つ目のサービスを足す時も同じ command である。fail が出たら、skill `gas-clasp:setting-up-gas` に従って直す。2 つ目からは、道具の導入と login を求められない。
 
 `id` は英小文字の kebab-case、`name` は日本語の短い名前、`purpose` は誰に何をするかの 1 文にする。
 

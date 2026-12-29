@@ -93,6 +93,11 @@ async function bundle(main: string): Promise<{ code: string; names: string[] } |
   return { code: `${await code.text()}${renderStubs(names)}`, names };
 }
 
+/** build を使わず、src の file をそのまま送るサービスか (FR-022)。 */
+export function isPlainJs(serviceDir: string): boolean {
+  return !existsSync(join(serviceDir, "src", "main.ts")) && existsSync(join(serviceDir, "src", "main.js"));
+}
+
 export async function buildService(serviceDir: string, outDir: string): Promise<string[]> {
   const manifest = join(serviceDir, "appsscript.json");
   if (!existsSync(manifest)) throw new BuildError("appsscript.json が無い");
@@ -113,15 +118,14 @@ export async function buildService(serviceDir: string, outDir: string): Promise<
     }
     written.set(name, from);
   };
-  for (const dir of VERBATIM_DIRS) {
-    const from = join(src, dir);
+  for (const from of isPlainJs(serviceDir) ? [src] : VERBATIM_DIRS.map((dir) => join(src, dir))) {
     if (!existsSync(from)) continue;
     for (const path of walk(from)) {
       if (/\.(js|gs|html)$/.test(path)) add(relative(from, path), path);
     }
   }
   const web = join(src, "web");
-  const pages = existsSync(web) ? walk(web).filter((path) => path.endsWith(".html")) : [];
+  const pages = existsSync(web) && !isPlainJs(serviceDir) ? walk(web).filter((path) => path.endsWith(".html")) : [];
   for (const path of pages) add(relative(web, path), path);
   checkWeb(pages, bundled?.names ?? []);
   if (code === null && written.size === 1) {

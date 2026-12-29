@@ -1,11 +1,11 @@
-// Claude が .ts を変えた後に、その file のサービスの検査を走らせる。落ちた時だけ出力を Claude に返す。
+// Claude が .ts か .js を変えた後に、その file のサービスの検査を走らせる。落ちた時だけ出力を Claude に返す。
 import { join, relative, resolve, sep } from "node:path";
 import { runCommand } from "./clasp.ts";
 import { findWorkspaceRoot, isRecord, serviceIdOf } from "./ledger.ts";
 
 /** 検査を打つ folder。shared/ の file なら作業 folder の直下、対象外なら null。 */
 export function checkDirFor(root: string, path: string): string | null {
-  if (!path.endsWith(".ts")) return null;
+  if (!/\.(ts|js)$/.test(path)) return null;
   const id = serviceIdOf(root, path);
   if (id) return join(root, "apps", id);
   return relative(resolve(root), resolve(path)).split(sep)[0] === "shared" ? root : null;

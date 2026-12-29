@@ -2,7 +2,7 @@
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { BuildError, buildService } from "../../templates/workspace/tools/build.ts";
+import { BuildError, buildService, isPlainJs } from "../../templates/workspace/tools/build.ts";
 import {
   API_SETTINGS_URL,
   type ClaspRunner,
@@ -355,7 +355,8 @@ class Doctor {
     const root = this.root;
     if (!root) return skip("作業 folder が無い");
     const problems: string[] = [];
-    for (const { id } of this.targets(listServiceDirs(root))) {
+    const ids = this.targets(listServiceDirs(root)).map(({ id }) => id);
+    for (const id of ids) {
       const dir = join(root, "apps", id);
       const config = readClaspConfig(dir);
       if (config && config.rootDir !== BUILD_DIR) {
@@ -377,7 +378,9 @@ class Doctor {
         rmSync(temporary, { recursive: true, force: true });
       }
     }
-    return problems.length > 0 ? fail(problems.join("\n")) : pass("すべて build できる");
+    if (problems.length > 0) return fail(problems.join("\n"));
+    if (ids.every((id) => isPlainJs(join(root, "apps", id)))) return skip("JavaScript のサービスなので build しない");
+    return pass("すべて build できる");
   }
 
   private fixRootDir(dir: string): void {

@@ -2,6 +2,9 @@
   "files": {
     "includes": [
       "apps/*/src/**/*.ts",
+      "apps/*/src/**/*.js",
+      "!**/src/original",
+      "!**/src/page",
       "shared/**/*.ts",
       "!**/node_modules",
       "!**/dist"

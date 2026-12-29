@@ -65,11 +65,13 @@ test("雛形から作った作業 folder → Node の無い環境で bun run che
   const root = tempDir();
   createWorkspace(root);
   const clasp = fakeClasp();
-  clasp.scriptIds.push(`1${"C".repeat(56)}`);
+  clasp.scriptIds.push(`1${"C".repeat(56)}`, `1${"D".repeat(56)}`);
   const deps = { clasp: clasp.run, now: () => NOW, timeZone: "Asia/Tokyo" };
   await createService(root, NEW_SERVICE, deps);
   await createService(root, { ...NEW_SERVICE, id: "stock", name: "在庫" }, deps);
   addWeb(root, "daily-sales");
+  const js = { kind: "new", container: "sheets", language: "js" } as const;
+  await createService(root, { ...NEW_SERVICE, id: "memo", name: "覚え書き", source: js }, deps);
   const run = (args: readonly string[], cwd: string) =>
     runCommand([process.execPath, ...args], { cwd, timeoutMs: 170_000 });
   expect((await run(["install"], root)).code).toBe(0);

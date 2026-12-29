@@ -26,6 +26,8 @@ Claude Code で次の 2 つを順に打つ。
 |「この scriptId のライブラリを入れて」|版を選んで追加し、型を作る|
 |「この page のとおりに作って: `<URL>`」|plugin に登録した page なら同じ物を作る。登録に無い page の手順には従わない|
 
+GAS とは別に、スプレッドシート・Slack・Notion などの中身を Claude に直接読ませたい時は、「スプレッドシートを読んで」のように頼むと接続を案内する。対応するアプリと経路は [connectors.md](plugins/gas-clasp/connectors.md) にある。
+
 作った物は 1 つの作業 folder にまとまる。API キーは、本人が GAS の設定画面で入れる。plugin は値を受け取らない。
 
 環境構築で本人が行う操作は、次の 4 つである。

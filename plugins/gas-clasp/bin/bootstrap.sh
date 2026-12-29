@@ -1,10 +1,22 @@
 #!/bin/sh
 # plugin の script の入口。Bun を探し、無ければ承認を得た時だけ入れて、src/cli.ts を動かす。
-# 使い方: sh bootstrap.sh <doctor|workspace|library|page> [引数...]
+# 使い方: sh bootstrap.sh <command> [引数...]。command の一覧は --help で出る
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 migration='https://github.com/wywy-llc/gas-clasp-claude-plugin#login-の移行'
+
+# session の開始時の hook は、GAS と関係の無い folder と、対応していない端末では何も出さない (NR-004)。
+if [ "${1:-}" = session-start ]; then
+  [ "$(uname -s)" = Darwin ] || exit 0
+  if [ ! -f .clasp.json ] && [ ! -f appsscript.json ]; then
+    dir=$PWD
+    until [ -f "$dir/package.json" ] && grep -q '"gasClasp"' "$dir/package.json"; do
+      [ "$dir" = / ] && exit 0
+      dir=$(dirname "$dir")
+    done
+  fi
+fi
 
 if [ "$(uname -s)" != Darwin ]; then
   echo "この版の gas-clasp は macOS だけに対応している。この端末は何も変えていない。"
@@ -24,6 +36,10 @@ find_bun() {
 }
 
 if ! bun=$(find_bun); then
+  if [ "${1:-}" = session-start ]; then
+    echo "gas-clasp の検査で、GAS の作業に要る Bun が無かった。本人が GAS の作業を頼んだ時に、skill gas-clasp:setting-up-gas で直す。頼まれるまでは、直し始めない。"
+    exit 0
+  fi
   approved=no
   for argument in "$@"; do
     [ "$argument" = --approve-tools ] && approved=yes

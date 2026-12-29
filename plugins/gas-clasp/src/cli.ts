@@ -1,6 +1,7 @@
 // plugin の script の振り分け。bin/bootstrap.sh から呼ばれる。
 import { LedgerError } from "../templates/workspace/tools/ledger.ts";
 import { DOCTOR_HELP, doctorCommand, UsageError } from "./doctor/command.ts";
+import { sessionStartCommand } from "./doctor/session-start.ts";
 import { addLibraryCommand, LIBRARY_HELP, librariesCommand } from "./library/command.ts";
 import { LibraryError } from "./library/project.ts";
 import { RegistryError } from "./library/registry.ts";
@@ -12,6 +13,7 @@ import { ServiceError } from "./workspace/service.ts";
 
 const COMMANDS: ReadonlyMap<string, (argv: readonly string[]) => Promise<number>> = new Map([
   ["doctor", doctorCommand],
+  ["session-start", sessionStartCommand],
   ["libraries", librariesCommand],
   ["add-library", addLibraryCommand],
   ["workspace", workspaceCommand],
