@@ -1,6 +1,6 @@
 # gas-clasp-claude-plugin の MCP 接続の設計
 
-要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にあり、toolchain と GAS library の追加方式 (DR-008)・GAS 図鑑 (`tested-gas-libraries.json`。DR-009)・「使える」の基準 (DR-011)・GAS 図鑑の更新の仕組み (DR-016・DR-017)・3 つの repo の分担 (DR-018) は [toolchain.md](toolchain.md) にある。本書は、スプレッドシートなどの各種アプリへ user 本人の権限で接続させるために、plugin にどの設定を持たせるかを決める。接続には MCP のほか、アプリ用の GAS library を使う経路 (P3) と、Google 公式の CLI を使う経路 (DR-005) を含める。
+要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にあり、toolchain と GAS library の追加方式 (DR-008)・GAS ライブラリ一覧 (`tested-gas-libraries.json`。DR-009)・「使える」の基準 (DR-011)・GAS ライブラリ一覧の更新の仕組み (DR-016・DR-017)・3 つの repo の分担 (DR-018) は [toolchain.md](toolchain.md) にある。本書は、スプレッドシートなどの各種アプリへ user 本人の権限で接続させるために、plugin にどの設定を持たせるかを決める。接続には MCP のほか、アプリ用の GAS library を使う経路 (P3) と、Google 公式の CLI を使う経路 (DR-005) を含める。
 
 接続の案内の対象は主の利用者 (初学者) で、実装は Phase 4 とする (plugin-spec.md の DR-006・DR-007)。P3 で使う library の追加だけは、Phase 2 で動く。
 
@@ -52,7 +52,7 @@
 
 **DR-008 に引き継いだもの:** manifest を script が書くこと、版を `list-versions` で決めること、初期設定の手順を library 側の資料から読むことは変えない。catalog は、追加の条件から補助の情報に変えた。
 
-**補足 (2026-12-29):** catalog の値は `connectors.md` から `tested-gas-libraries.json` ([toolchain.md](toolchain.md) の DR-009) へ移し、正本を GAS 図鑑の repo (同書の DR-018) に置いて、動作を確かめた library だけを載せる。
+**補足 (2026-12-29):** catalog の値は `connectors.md` から `tested-gas-libraries.json` ([toolchain.md](toolchain.md) の DR-009) へ移し、正本を GAS ライブラリ一覧の repo (同書の DR-018) に置いて、動作を確かめた library だけを載せる。
 
 ## DR-005: 公式 connector の無い Google アプリは、任意の経路として gwscli で接続する
 
@@ -105,7 +105,7 @@ P2 の server は、次をすべて満たすものだけを M1 に入れる。
 
 ## 確かめる library を選ぶ条件
 
-GAS 図鑑の repo で動く更新の準備 ([toolchain.md](toolchain.md) の DR-016・DR-018) は、次をすべて満たす library だけを動作の確認 (`verify-library`) にかける。満たすかは Claude が repo と資料を読んで判定し、根拠の URL を PR に残す。保守者は承認の時にそれを見る。この条件を満たすだけでは「使える」とせず、DR-011 の V1〜V4 が通り、保守者が承認してから `tested-gas-libraries.json` に載せる。どの作者の library にも同じ条件を当てる。library を追加できるかの条件にもしない。GAS 図鑑に無い library も、scriptId を渡せば追加できる (FR-040)。
+GAS ライブラリ一覧の repo で動く更新の準備 ([toolchain.md](toolchain.md) の DR-016・DR-018) は、次をすべて満たす library だけを動作の確認 (`verify-library`) にかける。満たすかは Claude が repo と資料を読んで判定し、根拠の URL を PR に残す。保守者は承認の時にそれを見る。この条件を満たすだけでは「使える」とせず、DR-011 の V1〜V4 が通り、保守者が承認してから `tested-gas-libraries.json` に載せる。どの作者の library にも同じ条件を当てる。library を追加できるかの条件にもしない。GAS ライブラリ一覧に無い library も、scriptId を渡せば追加できる (FR-040)。
 
 - 公開の repo で code を確かめられ、その code が scriptId の library と対応すると README などに書かれている。
 - アプリへの認証は user の GAS project の中で行い、secret を plugin と Claude に渡さない。
