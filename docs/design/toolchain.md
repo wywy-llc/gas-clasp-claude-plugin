@@ -1,6 +1,6 @@
 # gas-clasp-claude-plugin の toolchain の構成
 
-要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にある。本書は、その要件を満たす toolchain と directory の構成、GAS library の追加と型の用意の方式、確認済みの library の一覧の置き場所と「使える」の基準を決める。page の URL からの構築の判断 (DR-012) も本書に置く。利用者・Phase・作りたい物の作成・道具の導入の承認・API キーの設定の判断 (DR-006・DR-007・DR-010・DR-013・DR-014) は plugin-spec.md に、アプリへの接続の判断 (DR-002・DR-003・DR-005) は [mcp-connections.md](mcp-connections.md) にある。
+要件は [plugin-spec.md](../requirements/feature-gas-clasp-plugin/features/plugin-spec.md) にある。本書は、その要件を満たす toolchain と directory の構成、GAS library の追加と型の用意の方式、確認済みの library の一覧の置き場所と「使える」の基準を決める。page の URL からの構築の判断 (DR-012) と、作った物を 1 つの作業 folder で管理する判断 (DR-015) も本書に置く。利用者・Phase・作りたい物の作成・道具の導入の承認・API キーの設定の判断 (DR-006・DR-007・DR-010・DR-013・DR-014) は plugin-spec.md に、アプリへの接続の判断 (DR-002・DR-003・DR-005) は [mcp-connections.md](mcp-connections.md) にある。
 
 ## DR-001: toolchain を Bun に統一する
 
@@ -233,6 +233,31 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 - 欠点: plugin を更新していない利用者は、直した page を使えない — Mitigation: 止まった時に、plugin の更新で直る場合があることを示す (FR-082)。
 - 欠点: 保守者の確認に漏れがあれば、確かめた page でも意図しない送信が起きうる — Mitigation: manifest の `urlFetchWhitelist` で、`UrlFetchApp` の送り先を登録したものに限る (FR-084)。
 
+## DR-015: 1 つの作業 folder に、作った物をサービスとして足していく
+
+**Status:** Accepted (2026-12-29 に user が選んだ。採点はしていない)
+
+**Context:** これまでの雛形は、1 つの folder に GAS project を 1 つ作る形だった。初学者が 2 つ目、3 つ目を作ると、folder と道具の設定がその数だけ増え、どこに何があるか、どの表がどの GAS で動くかを追えなくなる。対象を取り違えて push すると、動いているサービスを別の code で上書きする。
+
+**Decision:** plugin は作業 folder を 1 つ作り、作った物を `apps/` の下にサービスとして並べる。GAS project はサービスごとに分ける。道具の設定は作業 folder に 1 組だけ置き、サービスの一覧は台帳 `services.json` に script が書く。Claude がこの形に沿って動くための規則は、作業 folder の `CLAUDE.md` に置く。1 つ目のサービスから `apps/` の下に作る。
+
+|案|採らなかった理由|
+|-|-|
+|1 つの作業 folder の `apps/` に、サービスを並べる|採用|
+|サービスごとに folder と道具の設定を分ける (変更前)|数が増えると一覧が無くなり、clasp の版と検査の設定もサービスごとにずれる|
+|1 つ目は単独の folder に作り、2 つ目を作る時に `apps/` へ移す|動いているサービスの folder と push の設定を、後から移すことになる|
+|1 つの GAS project に、すべてのサービスの code を入れる|1 つを直して push すると全部が変わり、権限の承認・trigger・Script Properties も混ざる|
+
+**Consequences:**
+
+- 利点: user は folder も scriptId も意識せず、作った物の名前で頼める。
+- 利点: 2 つ目からは、道具の導入と login が要らない。
+- 欠点: 作る物が 1 つだけの user にも、folder が 1 段深くなる — Mitigation: user には名前で示し、path を案内しない。
+- 欠点: 道具の版を上げると、すべてのサービスに及ぶ — Mitigation: 版を上げた後に、作業 folder の直下の `bun run check` で全サービスを検査する。push 済みの code は、push するまで変わらない。
+- 欠点: 台帳が実物とずれることがある — Mitigation: file から決まる値は script が写し、push の前に照合する (FR-090・FR-095)。
+
+2026-12-29 に Bun 1.5.0 で、サービス 2 つと共通の処理 1 つの試作を動かした。共通の処理は `Bun.build` で各サービスの出力に入り、共通の関数の引数の型を変えると、作業 folder の直下の検査が 2 つのサービスの名前を出して非 0 で終わった。GAS への push は試していない。
+
 ## plugin repo の構成
 
 layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-security`) に合わせる。
@@ -245,34 +270,129 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 | L4  | `plugins/gas-clasp/commands/gas-setup.md`                                                                    | FR-003 の command                                                                     |
 | L5  | `plugins/gas-clasp/hooks/hooks.json`                                                                         | FR-002 の hook。公式の例と同じく `sh "${CLAUDE_PLUGIN_ROOT}/bin/bootstrap.sh"` を呼ぶ |
 | L6  | `plugins/gas-clasp/bin/bootstrap.sh`                                                                         | Bun が無ければ、FR-017 のまとめた文で導入の承認を求め、あれば doctor を起動する                                  |
-| L7  | `plugins/gas-clasp/src/doctor/*.ts`                                                                          | 6 段の検査と修正。Bun で直接実行する。雛形の印が無い project では Bun・login・Apps Script API の 3 段だけを扱う (FR-049)                                                  |
-| L8  | `plugins/gas-clasp/templates/gas-ts/`                                                                        | GAS の雛形 (下の T 表)                                                                |
+| L7  | `plugins/gas-clasp/src/doctor/*.ts`                                                                          | 6 段の検査と修正。Bun で直接実行する。`CLAUDE.md` の区間の更新 (FR-092) は L19 を呼ぶ。雛形の印が無い project では Bun・login・Apps Script API の 3 段だけを扱う (FR-049)                                                  |
+| L8  | `plugins/gas-clasp/templates/workspace/`・`plugins/gas-clasp/templates/gas-ts/` | 作業 folder の雛形と、サービス 1 つの雛形 (下の T 表) |
 | L9  | repo root の `package.json`・`bun.lock`・`biome.json`・`tsconfig.json`・`CLAUDE.md`・`.claude/settings.json` | repo 全体の toolchain と、Claude 向けの規則と hook                                    |
 | L10 | `plugins/gas-clasp/src/library/*.ts` | `add-library`。FR-040〜FR-042・FR-044・FR-046・FR-047 の処理を行う。Bun で直接実行する (詳細は下の「GAS library の追加」) |
 | L11 | `plugins/gas-clasp/skills/adding-gas-library/SKILL.md` | library の追加の skill。L10 を呼び、型の作成 (FR-045)・初期設定の案内 (FR-043)・npm の提案 (FR-048) を行う |
 | L12 | `plugins/gas-clasp/skills/adding-gas-library/references/dts-conventions.md` | AI が型を作る時の規約 (下の「型の規約」) |
 | L13 | `plugins/gas-clasp/libraries/verified.json` | 確認済みの library の一覧の正本 (DR-009) |
 | L14 | `plugins/gas-clasp/src/verify/*.ts` | `verify-library` (FR-061) と、一覧の検査 (FR-062)。追加は L10 を呼ぶ |
-| L15 | `plugins/gas-clasp/skills/building-gas-app/SKILL.md` | 作りたい物の作成の skill (FR-070〜FR-078・FR-080〜FR-085)。L7・L10・L13・L17・L18 を使う |
+| L15 | `plugins/gas-clasp/skills/building-gas-app/SKILL.md` | 作りたい物の作成の skill (FR-070〜FR-078・FR-080〜FR-085・FR-093・FR-094・FR-096・FR-097)。L7・L10・L13・L17・L18・L19 を使う |
 | L16 | `.github/workflows/verified-libraries.yml` | L13 と L17 の検査を PR で走らせる。main で L13 が変わった時と週に 1 回、サイトの deploy hook を呼ぶ。hook の URL は repo の secret に置く |
 | L17 | `plugins/gas-clasp/pages/registered.json` | 登録した page の一覧の正本 (DR-012) |
 | L18 | `plugins/gas-clasp/src/page/*.ts` | `check-page` (FR-080・FR-082) と、登録のための `verify-page` (FR-086) |
+| L19 | `plugins/gas-clasp/src/workspace/*.ts` | 作業 folder の作成 (FR-015)・サービスの追加 (FR-093)・台帳の記録と照合 (FR-090・FR-095)・`CLAUDE.md` の区間の生成と更新 (FR-091・FR-092)。L7・L15・L18 が呼ぶ |
 
 アプリへの接続の file (`.mcp.json`・`connectors.md`・`connecting-apps` の skill) は、[mcp-connections.md](mcp-connections.md) の M1〜M3 で定める。
 
 ## GAS の雛形の構成
 
+雛形は、作業 folder と、その中のサービスの 2 段に分かれる (DR-015)。
+
+```text
+my-gas/                    作業 folder
+  CLAUDE.md                Claude 向けの規則 (T5)
+  services.json            台帳 (T10)
+  package.json             道具の版と、作業 folder の印 (T4・T7)
+  biome.json  tsconfig.base.json  bun.lock  .claude/settings.json
+  apps/
+    daily-sales/           サービス 1 つ = GAS project 1 つ
+      .clasp.json  appsscript.json  package.json  tsconfig.json
+      src/  types/gas-libraries/  dist/
+  shared/
+    mail/                  2 つ以上のサービスで使う処理 (T11)
+```
+
+本書と plugin-spec.md で `bun run build`・`bun run check`・`bun run push` と書く時は、断りが無ければサービスの folder で打つ。T1・T3・T6・T8・T9 の path は、サービスの folder から書く。
+
 | id  | 要素                                   | 内容                                                                                                                                 |
 | --- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| T1  | `bun run build`                        | `Bun.build` を iife の形式で実行する。GAS は trigger の関数が top-level にあることを要するので、入口の関数の stub を生成する段を足す。clasp は manifest を `rootDir` の `appsscript.json` から読むので、元の `appsscript.json` を `dist` へ写す |
-| T2  | `bun run check`                        | `biome ci`・`bun x tsc --noEmit`・`bun test` を続けて走らせる                                                                        |
-| T3  | `bun run push`                         | build してから `bun x clasp push` を実行する。`.clasp.json` の `rootDir` は `dist` とする                                            |
-| T4  | devDependencies                        | `@google/clasp` (版を固定)・`@types/google-apps-script`・`@biomejs/biome`・`typescript`・`@types/bun`                                |
-| T5  | `CLAUDE.md` と `.claude/settings.json` | 初学者の project でも、PostToolUse hook で `bun run check` を走らせる                                                                |
+| T1  | `bun run build`                        | `Bun.build` を iife の形式で実行し、使っている `shared/` の処理も出力に入れる。GAS は trigger の関数が top-level にあることを要するので、入口の関数の stub を生成する段を足す。clasp は manifest を `rootDir` の `appsscript.json` から読むので、元の `appsscript.json` を `dist` へ写す |
+| T2  | `bun run check`                        | `biome ci`・`bun x tsc --noEmit`・`bun test` を続けて走らせる。サービスの folder ではそのサービスだけを、作業 folder の直下では `bun run --filter './apps/*' check` ですべてのサービスを検査する                                                                        |
+| T3  | `bun run push`                         | `.clasp.json` の scriptId を台帳と照合し (FR-095)、build してから `bun x clasp push` を実行する。作業 folder の直下には置かない。まとめて push すると、頼まれていないサービスまで変わるためである (NR-014)。`.clasp.json` の `rootDir` は `dist` とする                                            |
+| T4  | devDependencies                        | `@google/clasp` (版を固定)・`@types/google-apps-script`・`@biomejs/biome`・`typescript`・`@types/bun`。作業 folder の `package.json` に 1 組だけ置く。library の型の package は、使うサービスの `package.json` に入れる |
+| T5  | `CLAUDE.md` と `.claude/settings.json` | 作業 folder の直下に置く。`CLAUDE.md` の文は下の「作業 folder の CLAUDE.md」にある。PostToolUse hook は、変えた file のサービスの `bun run check` を走らせる |
 | T6 | `types/gas-libraries/` | AI が作った型と `globals.d.ts` を置く。`tsconfig.json` の `include` に入れる。`rootDir` (`dist`) の外にあるので、GAS には送られない |
-| T7 | `package.json` の `gasClasp.template` | 本 plugin が作った雛形の印。無い project は既存の project として扱う (FR-049) |
+| T7 | `package.json` の `gasClasp.template` | 本 plugin が作った作業 folder の印で、直下の `package.json` にだけ書く。今の folder から親へ辿って探す。無い project は既存の project として扱う (FR-049) |
 | T8 | 社内 Web サイト用の `src/web/` | `HtmlService` で画面を返す `doGet` と、画面の HTML。user が Web サイトを頼んだ時だけ足す。build は HTML を `dist` へ写し、`doGet` と、画面の `google.script.run` が呼ぶ関数を T1 の stub の対象に入れる。manifest の `webapp` は `access: MYSELF` から始める (FR-075) |
 | T9 | 登録した page の code 用の `src/page/` | 登録した版の JavaScript を、変換せずに置く。build は bundler にかけずに `dist` へ写す。登録した時の動作と、top-level の関数を保つためである。同じ理由で、Biome と型検査の対象からも外す。user が登録した page の URL を渡した時だけ足す (FR-084) |
+| T10 | `services.json` | 台帳。形は下の「台帳の形」にある。script (L19) だけが書く |
+| T11 | `shared/<名前>/` | 2 つ以上のサービスで使う処理。Bun の workspace の package とし、サービスから `@shared/<名前>` で読み込む。1 つ目のサービスを作る時には作らない (FR-097) |
+
+## 作業 folder の管理
+
+### 台帳の形
+
+```json
+{
+  "schemaVersion": 1,
+  "services": [
+    {
+      "id": "daily-sales",
+      "name": "売上の集計メール",
+      "purpose": "売上の表を毎朝集計し、担当者にメールで送る",
+      "scriptId": "<.clasp.json から写す>",
+      "spreadsheets": [
+        { "name": "売上 2027", "url": "https://docs.google.com/spreadsheets/d/<id>/edit", "use": "production" },
+        { "name": "売上 (試験用)", "url": "https://docs.google.com/spreadsheets/d/<id>/edit", "use": "test" }
+      ],
+      "webApp": null,
+      "triggers": [
+        { "function": "sendDailySales", "when": "毎日 8 時台", "owner": "<設定した Google アカウント>" }
+      ],
+      "recordedOn": "2027-02-01"
+    }
+  ]
+}
+```
+
+- `id` は `apps/` の下の folder の名前と同じにし、英小文字の kebab-case で付ける。user に見せるのは `name` である。
+- `purpose` は、依頼の言葉から対象を見分けるために使う (FR-094)。誰に何をするかを 1 文で書く。
+- `spreadsheets` の `use` は、`production` か `test` にする。動作の確認は `test` の表で行う (NR-009)。
+- `webApp` は、配備した時に `deploymentId`・`url`・`access`・`executeAs` を書く。`access` と `executeAs` は manifest から写す。
+- `triggers` の `owner` は、設定した人の権限で動く trigger が、その人の異動や退職で止まるのに気付くために持つ。
+- `recordedOn` は、行を最後に書いた日である。
+- password・API キー・token は書かない (NR-013)。
+
+### 作業 folder の CLAUDE.md
+
+L8 の作業 folder の雛形に次の文を置き、作業 folder を作る時に写す (FR-091)。手順は skill に、この文には、skill が起動しない依頼でも守る規則と、情報の在りかだけを書く。サービスの名前と scriptId を書かないのは、台帳と 2 か所に分かれて片方が古くなるのを防ぐためである。
+
+```markdown
+<!-- gas-clasp:start version=<plugin の版> sha256=<区間の中の hash> -->
+# この folder
+
+Google のスプレッドシートの自動化と、社内 Web サイトを作って管理する作業 folder である。使う人は GAS にもプログラムにも詳しくない。path や scriptId でなく、サービスの名前と平易な言葉で説明する。
+
+- `services.json`: 今あるサービスの台帳。サービスの一覧・使う表・URL・定期実行を尋ねられたら、最初に読む。
+- `apps/<id>/`: サービス 1 つ。1 つが 1 つの GAS project に当たる。
+- `shared/<名前>/`: 2 つ以上のサービスで使う処理。
+
+## 依頼を受けた時
+
+- 新しい物を頼まれたら、gas-clasp plugin の `building-gas-app` の手順で `apps/` に足す。今あるサービスに書き足さない。1 つを直した時に、ほかが壊れるのを防ぐためである。
+- 今ある物の変更を頼まれたら、`services.json` の `name` と `purpose` から対象を決め、変える前に名前を伝える。1 つに決まらなければ、候補を示して選んでもらう。取り違えて push すると、動いているサービスを壊すためである。
+- 頼まれたサービスの folder だけを変える。ほかのサービスも直した方がよい時は、直さずに伝える。
+
+## 変えた後
+
+- サービスの folder で `bun run check` を通してから、同じ folder で `bun run push` を打つ。`clasp push` を直接打たない。push 先の照合が飛ばされるためである。
+- `shared/` を変えたら、この folder の直下で `bun run check` を打ち、すべてのサービスを検査する。push は頼まれたサービスだけにし、ほかのサービスには前の code が残っていることを伝える。
+- 動作は、台帳で `test` と書かれた表で確かめる。`production` の表は仕事で使っているので、確認のために書き込まない。
+- 実行の結果を見るまで「動いた」と言わない。
+
+## してはならないこと
+
+- `services.json` と `.clasp.json` を手で直さない。plugin の script が書く。
+- API キーや password を、file にも会話にも書かない。GAS の設定画面で本人に入れてもらう。
+- 本人の承認なしに、Web サイトを開ける人の範囲を広げない。
+<!-- gas-clasp:end -->
+```
+
+- 印の `sha256` は、開始と終わりの印に挟まれた文字列を UTF-8 にして求める。今の文から求めた値と違えば、user が区間の中を直したと判定する (FR-092)。
+- user が自分の規則を足す時は、終わりの印の後に書くよう案内する。
+- 作業 folder を作った session では、作った `CLAUDE.md` がまだ読み込まれていないことがある。その session でも同じように動くよう、L15 の skill は `services.json` を自分で読む。
 
 ## GAS library の追加
 
@@ -280,7 +400,7 @@ layout は、公式 marketplace の plugin の例 (`example-plugin`・`claude-se
 
 |順|処理|担当|FR|
 |-|-|-|-|
-|S1|project を調べる: 雛形の印・元の `appsscript.json`・bundler の有無・型の範囲・既存の宣言|script (L10)|FR-040・FR-049|
+|S1|project を調べる: 作業 folder では対象のサービス・ 雛形の印・元の `appsscript.json`・bundler の有無・型の範囲・既存の宣言|script (L10)|FR-040・FR-049|
 |S2|汎用の JavaScript library なら、npm での導入を提案する|AI (L11)|FR-048|
 |S3|版を決める。catalog にある library は確認済みの版を使う。無ければ `list-versions` → 資料の `"version"` → user の答えの順に使う|script (L10)。user に尋ねるのは AI|FR-041|
 |S4|manifest の `dependencies.libraries` に行を足す。他の key は変えない|script (L10)|FR-040・FR-044|
@@ -342,7 +462,7 @@ L12 には次を書く。
 |G2|page から手順の部分を取り出し、登録した版の code とサンプルデータを取得して、hash を照合する。違えば止まる|script (L18)|FR-082|
 |G3|作る物・外へ送る情報と送り先・user が行う操作を示す|AI (L15)|FR-083|
 |G4|環境を整える。道具の導入の承認は、最初の 1 回だけ求める|script (L7)|FR-010・FR-017|
-|G5|新しいスプレッドシートと GAS を作り、`configurable` の範囲だけを変えて push する|作成・push・送り先の制限は script (L18)、変える値は AI (L15)|FR-083・FR-084|
+|G5|新しいスプレッドシートと GAS を作り、作業 folder のサービスとして足し (L19)、`configurable` の範囲だけを変えて push する|作成・push・送り先の制限は script (L18)、変える値は AI (L15)|FR-083・FR-084|
 |G6|API キーが要れば、設定画面の URL とプロパティの名前を示して待つ|案内は AI (L15)、値を入れるのは user|FR-078|
 |G7|サンプルデータで動かし、期待した結果と比べる|AI (L15)。Google の許可の画面は user|FR-085|
 
@@ -399,4 +519,4 @@ hash は、この要素の中身の文字列を UTF-8 にして SHA-256 で求�
 
 ## Claude 向けの最適化
 
-PostToolUse hook は、`.ts` の Edit と Write の後に `bun run check` を走らせ、失敗した時だけ出力を context に返す。合否の判定は package.json の `check` script だけに置き、hook と CLAUDE.md はその script を呼ぶだけにする。
+PostToolUse hook は、`.ts` の Edit と Write の後に、変えた file のサービスの `bun run check` を走らせる。`shared/` の file なら、作業 folder の直下の `bun run check` を走らせる。どちらも失敗した時だけ出力を context に返す。合否の判定は package.json の `check` script だけに置き、hook と CLAUDE.md はその script を呼ぶだけにする。作業 folder の `CLAUDE.md` の文は「作業 folder の CLAUDE.md」にある。
