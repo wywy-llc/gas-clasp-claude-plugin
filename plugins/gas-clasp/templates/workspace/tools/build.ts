@@ -107,7 +107,9 @@ function lowerSyntax(code: string, from: string): string {
     if (result.exitCode !== 0 || !existsSync(output)) {
       throw new BuildError(`GAS が読める構文に変換できなかった: ${result.stdout}${result.stderr}`);
     }
-    return readFileSync(output, "utf8");
+    // tsc は先頭に "use strict" を足す。古い書き方の依存が実行時に落ちるので、元の code に無ければ外す。
+    const lowered = readFileSync(output, "utf8");
+    return /^\s*["']use strict["']/.test(code) ? lowered : lowered.replace(/^"use strict";\r?\n/, "");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

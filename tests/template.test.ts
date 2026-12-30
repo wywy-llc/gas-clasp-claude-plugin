@@ -6,6 +6,7 @@
 |P1|findVersionProblems|clasp の版だけが変わった|問題として返す|clasp の版だけを変える → plugin の版を上げるよう示す|
 |P5|bootstrap.sh|承認を受けて Bun を入れた|入れたことを script に渡す|Bun を入れた → 入れたことを doctor に渡す|
 |P1|buildService|??=・数字の区切り・private field・static block (ES2021 以降)|ES2020 の構文に変えて出力する|新しい構文で書いた code → GAS が読める構文になり、動作は変わらない|
+|P7|buildService|宣言の無い代入を含む CommonJS の依存|変換の前と同じく strict にしない|古い書き方の依存を使う code → 変換の後も読み込める|
 */
 import { expect, test } from "bun:test";
 import { chmodSync, readFileSync, rmSync } from "node:fs";
@@ -163,4 +164,16 @@ export function run(): string {
   expect(code).not.toMatch(/name \?\?=|\|\|=|1_000|#count|static \{/);
   expect(code).toContain("function run()");
   expect(vm.runInNewContext(`${code}\nrun()`)).toBe("名寄せ1001?.??=");
+});
+
+test("古い書き方の依存を使う code → 変換の後も読み込める", async () => {
+  const dir = tempDir();
+  put(join(dir, "appsscript.json"), "{}");
+  put(join(dir, "src/old.cjs"), "legacy = 1;\nmodule.exports = { value: legacy };\n");
+  put(
+    join(dir, "src/main.ts"),
+    'import old from "./old.cjs";\nexport function run(): number {\n  return old.value;\n}\n',
+  );
+  await buildService(dir, join(dir, "dist"));
+  expect(vm.runInNewContext(`${readFileSync(join(dir, "dist/main.js"), "utf8")}\nrun()`)).toBe(1);
 });
