@@ -1,0 +1,10 @@
+{
+  "name": "{{id}}",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun ../../tools/build.ts",
+    "check": "biome ci . && tsc --noEmit && bun test --pass-with-no-tests",
+    "push": "bun ../../tools/push.ts"
+  }
+}

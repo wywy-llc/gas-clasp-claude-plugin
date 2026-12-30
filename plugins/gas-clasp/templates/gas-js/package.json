@@ -1,0 +1,9 @@
+{
+  "name": "{{id}}",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "biome ci .",
+    "push": "bun ../../tools/push.ts"
+  }
+}

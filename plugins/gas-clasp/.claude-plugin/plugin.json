@@ -1,0 +1,16 @@
+{
+  "name": "gas-clasp",
+  "version": "0.1.0",
+  "description": "Google Apps Script (GAS) の環境構築から、スプレッドシートの自動化と社内 Web サイトが動く所までを、日本語の依頼で進める",
+  "author": {
+    "name": "wywy LLC",
+    "url": "https://wywy.jp"
+  },
+  "homepage": "https://github.com/wywy-llc/gas-clasp-claude-plugin",
+  "repository": "https://github.com/wywy-llc/gas-clasp-claude-plugin",
+  "keywords": [
+    "google-apps-script",
+    "clasp",
+    "spreadsheet"
+  ]
+}

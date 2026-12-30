@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <base target="_top" />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0 auto;
+        max-width: 60rem;
+        padding: 1.5rem;
+        line-height: 1.7;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="title"></h1>
+    <p id="status" role="status">読み込んでいる…</p>
+    <script>
+      const status = document.getElementById("status");
+      google.script.run
+        .withSuccessHandler((page) => {
+          document.getElementById("title").textContent = page.title;
+          status.textContent = `${new Date(page.loadedAt).toLocaleString("ja-JP")} に読み込んだ`;
+        })
+        .withFailureHandler((error) => {
+          status.textContent = `読み込めなかった: ${error.message}`;
+        })
+        .loadPage();
+    </script>
+  </body>
+</html>

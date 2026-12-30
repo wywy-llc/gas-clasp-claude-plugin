@@ -1,0 +1,79 @@
+# 共有 GAS ライブラリの写しの取込みと、plugin の版の tag 付け (toolchain.md の L16)。
+name: plugin-data
+
+on:
+  schedule:
+    - cron: "17 0 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["plugins/gas-clasp/.claude-plugin/plugin.json"]
+
+concurrency:
+  group: plugin-data
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      BRANCH: import/tested-gas-libraries
+      REVIEWER: ${{ github.repository_owner == 'wywy-llc' && 'YukiFujisawa' || github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      # GITHUB_TOKEN で作った PR では別の workflow が走らないので、検査を PR の前にここで走らせる。
+      - run: |
+          bun scripts/import-registry.ts --summary "$RUNNER_TEMP/summary.md"
+          bun scripts/check-data.ts --base origin/main
+          bun x tsc --noEmit
+      - name: 取込みの PR を 1 本に保つ
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git commit -am 'Mod: [libraries] 共有GASライブラリの写しを最新のtagに替える'
+          git push --force origin "$BRANCH"
+          { cat "$RUNNER_TEMP/summary.md"; echo; echo '検査 (check-data・型検査) は、この PR を作る前に通っている。'; } > "$RUNNER_TEMP/body.md"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$BRANCH" --base main --title 'chore: [libraries] 共有GASライブラリの写しを最新の版に替える' \
+              --body-file "$RUNNER_TEMP/body.md" --reviewer "$REVIEWER"
+          fi
+      - name: 取込みの失敗を知らせる
+        if: failure()
+        run: |
+          title='共有GASライブラリの取込みが失敗した'
+          if [ -z "$(gh issue list --state open --search "$title in:title" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$title" --body "@$REVIEWER 次の実行の log を読み、原因を直してほしい: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+
+  tag:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: plugin の版の tag を付ける
+        run: |
+          tag="v$(jq -r .version plugins/gas-clasp/.claude-plugin/plugin.json)"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then exit 0; fi
+          git tag "$tag"
+          git push origin "$tag"
