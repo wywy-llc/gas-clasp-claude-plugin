@@ -12,6 +12,7 @@
 |P6|readBaseline|追加の前から error がある project|増えた error だけを数える|追加の前からある error → 数えない|
 |P1|resolveProject|lockfile が package.json より上の repo の root にある|その lockfile の package manager を使う|lockfile が repo の root にある → その package manager を選ぶ|
 |P2|resolveProject|repo の外に別の lockfile がある|拾わずに npm とする|repo の外の lockfile → 拾わない|
+|P1|addLibrary|--symbol が英字だけの予約語 (class)|manifest を変えずに拒む|予約語の名前 → manifest を変えずに拒む|
 */
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
@@ -510,4 +511,17 @@ test("tsconfig.json が src の中にある project → その設定を使う", 
     tsconfigPath: join(root, "src/tsconfig.json"),
     contentDir: join(root, "src"),
   });
+});
+
+test("予約語の名前 → manifest を変えずに拒む", async () => {
+  const clasp = fakeClasp();
+  clasp.override["list-versions"] = versions(8);
+  const project = await serviceProject(clasp);
+  const before = snapshot(project.root);
+  for (const symbol of ["class", "await", "let", "undefined"]) {
+    await expect(addLibrary(project, request({ symbol }), makeDeps(clasp))).rejects.toBeInstanceOf(LibraryError);
+  }
+  expect(snapshot(project.root)).toEqual(before);
+  await addLibrary(project, request({ symbol: "className" }), makeDeps(clasp));
+  expect(libraries(project.manifestPath)).toMatchObject([{ userSymbol: "className" }]);
 });
