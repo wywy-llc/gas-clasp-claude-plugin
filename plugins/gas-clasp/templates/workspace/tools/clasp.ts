@@ -88,7 +88,7 @@ const KINDS: readonly (readonly [ClaspErrorKind, RegExp, string])[] = [
   [
     "cloud-api-disabled",
     /(has not been used in project|SERVICE_DISABLED|it is disabled)/i,
-    "OAuth client を作った Google Cloud の project で、API が有効になっていない。次に: その project で Apps Script API と Google Drive API を有効にする",
+    "OAuth client を作った Google Cloud の project で、API が有効になっていない。次に: その project で Apps Script API・Google Drive API・Service Usage API を有効にする",
   ],
   [
     "creds-format",

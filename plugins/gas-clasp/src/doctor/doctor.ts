@@ -83,7 +83,7 @@ export const MIGRATION_URL = "https://github.com/wywy-llc/gas-clasp-claude-plugi
 const CLIENT_STEPS = [
   `${PERSONAL_CLIENT_URL} (Google Cloud の「個人用」の設定の画面) を、GAS を作る Google アカウントで開く`,
   "画面の案内に沿って project を作り、種類が「デスクトップ アプリ」の OAuth client を作る",
-  "同じ project で「Google Apps Script API」と「Google Drive API」を有効にする",
+  "同じ project で「Google Apps Script API」「Google Drive API」「Service Usage API」を有効にする",
   "client の JSON を download し、保存した場所の path だけを伝える (中身は貼らない)",
 ]
   .map((step, index) => `${index + 1}. ${step}`)

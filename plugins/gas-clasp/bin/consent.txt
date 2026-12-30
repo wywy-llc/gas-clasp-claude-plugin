@@ -7,7 +7,7 @@ GAS を作って動かすために、次の道具をこの Mac に入れる。
 
 この後、本人にしてもらう操作は次の 4 つである。
 1. この画面で、道具を入れることを承認する。
-2. Google Cloud の画面で、自分専用の OAuth client (login に使う識別情報) を作り、Apps Script API と Google Drive API を有効にする。
+2. Google Cloud の画面で、自分専用の OAuth client (login に使う識別情報) を作り、Apps Script API・Google Drive API・Service Usage API を有効にする。
 3. 開いた画面で Google に login し、許可する。
 4. Google Apps Script の設定画面で「Google Apps Script API」をオンにする。
 

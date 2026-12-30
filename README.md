@@ -42,7 +42,7 @@ GAS とは別に、スプレッドシート・Slack・Notion などの中身を 
 clasp に付属の OAuth client は、2027-03-01 に使えなくなる。それまでに、自分の OAuth client で login し直す。Windows では、次の手順を手で行う。
 
 1. [Google Cloud の「個人用」の設定の画面](https://console.cloud.google.com/auth/overview/personal)を、GAS を作る Google アカウントで開き、種類が「デスクトップ アプリ」の OAuth client を作る。
-2. 同じ project で、Google Apps Script API と Google Drive API を有効にする。
+2. 同じ project で、Google Apps Script API・Google Drive API・Service Usage API を有効にする。
 3. client の JSON を download する。JSON には秘密の値が入るので、project の folder に置かず、人に渡さない。
 4. `clasp login --creds <JSON の path>` を打ち、browser で許可する。
 5. `clasp show-authorized-user --json` の `clientType` が `user-provided` であることを確かめる。
