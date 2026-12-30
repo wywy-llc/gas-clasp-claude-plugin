@@ -13,6 +13,7 @@
 |P1|resolveProject|lockfile が package.json より上の repo の root にある|その lockfile の package manager を使う|lockfile が repo の root にある → その package manager を選ぶ|
 |P2|resolveProject|repo の外に別の lockfile がある|拾わずに npm とする|repo の外の lockfile → 拾わない|
 |P1|addLibrary|--symbol が英字だけの予約語 (class)|manifest を変えずに拒む|予約語の名前 → manifest を変えずに拒む|
+|P6|addLibrary|manifest にすでに予約語の名前がある|--symbol でなく、manifest の名前を直すよう示す|すでに予約語の名前で入っている → manifest の名前を直すよう示す|
 */
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
@@ -518,10 +519,22 @@ test("予約語の名前 → manifest を変えずに拒む", async () => {
   clasp.override["list-versions"] = versions(8);
   const project = await serviceProject(clasp);
   const before = snapshot(project.root);
-  for (const symbol of ["class", "await", "let", "undefined"]) {
+  for (const symbol of ["class", "await", "let", "undefined", "NaN", "Infinity"]) {
     await expect(addLibrary(project, request({ symbol }), makeDeps(clasp))).rejects.toBeInstanceOf(LibraryError);
   }
   expect(snapshot(project.root)).toEqual(before);
   await addLibrary(project, request({ symbol: "className" }), makeDeps(clasp));
   expect(libraries(project.manifestPath)).toMatchObject([{ userSymbol: "className" }]);
+});
+
+test("すでに予約語の名前で入っている → manifest の名前を直すよう示す", async () => {
+  const clasp = fakeClasp();
+  clasp.override["list-versions"] = versions(8);
+  const project = await serviceProject(clasp);
+  const row = { userSymbol: "class", libraryId: LIB, version: "7", developmentMode: false };
+  putJson(project.manifestPath, { dependencies: { libraries: [row] } });
+  await expect(addLibrary(project, request({ update: true }), makeDeps(clasp))).rejects.toThrow("userSymbol");
+  expect(libraries(project.manifestPath)).toEqual([row]);
+  putJson(project.manifestPath, { dependencies: { libraries: [{ ...row, userSymbol: "CompanyLib" }] } });
+  expect((await addLibrary(project, request({ update: true }), makeDeps(clasp))).change).toBe("updated");
 });

@@ -68,7 +68,7 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 /** 形は名前でも、`declare const` で宣言できない語。 */
 const RESERVED = new Set(
   (
-    "arguments await break case catch class const continue debugger default delete do else enum eval export extends " +
+    "Infinity NaN arguments await break case catch class const continue debugger default delete do else enum eval export extends " +
     "false finally for function globalThis if implements import in instanceof interface let new null package private " +
     "protected public return static super switch this throw true try typeof undefined var void while with yield"
   ).split(" "),
@@ -84,8 +84,10 @@ export async function addLibrary(project: LibraryProject, request: AddRequest, d
     throw new LibraryError("code の中で呼ぶ名前が決まっていない。次に: 名前の案を本人に示し、--symbol <名前> を付ける");
   }
   if (!IDENTIFIER.test(symbol) || RESERVED.has(symbol)) {
+    // 入っている名前は --symbol で変わらないので、manifest を直すよう示す。
+    const next = current ? `${project.manifestPath} の userSymbol を直し、同じ command を打つ` : "--symbol で渡す";
     throw new LibraryError(
-      `${symbol} は code の中の名前に使えない。次に: 英字・数字・_ だけの、JavaScript の予約語でない名前を --symbol で渡す`,
+      `${symbol} は code の中の名前に使えない。次に: 英字・数字・_ だけの、JavaScript の予約語でない名前を選び、${next}`,
     );
   }
   const clash = libraries.find((library) => library.userSymbol === symbol && library.libraryId !== request.scriptId);
