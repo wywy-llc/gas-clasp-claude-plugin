@@ -6,6 +6,7 @@
 - GAS の service を呼ぶ関数と、計算だけの関数を分ける。計算だけの関数は `bun test` で確かめられる。
 - npm の package を使ってよいのは、GAS に無い機能 (`fetch`・`Buffer`・DOM など) を使わないものだけである。
 - GAS には `fetch`・`setTimeout`・`URL`・`structuredClone`・`TextEncoder` が無い。通信は `UrlFetchApp`、待ちは `Utilities.sleep` で書く。
+- GAS は `??=` などの ES2021 以降の構文を push の時に拒む。TypeScript のサービスでは build が変換する。変換しない JavaScript のサービスと `src/original/` では、ES2020 までの構文で書く。
 - class の `#名前` と `static {}` は使わない。GAS の editor が保存や表示で error を出すことがある。
 - `SpreadsheetApp` などの戻り値と `JSON.parse` の結果は `unknown` として受け、使う前に形を確かめる。
 

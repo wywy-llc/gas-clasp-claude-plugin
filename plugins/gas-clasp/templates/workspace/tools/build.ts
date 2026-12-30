@@ -1,6 +1,17 @@
 // サービス 1 つを dist に build する。使い方: サービスの folder で bun run build
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, relative } from "node:path";
 
 /** build が失敗した時の error。 */
 export class BuildError extends Error {
@@ -69,6 +80,39 @@ function checkWeb(pages: readonly string[], names: readonly string[]): void {
   }
 }
 
+/** 作業 folder の TypeScript を、親の folder へ辿って探す。 */
+function findTsc(from: string): string | null {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const path = join(dir, "node_modules", "typescript", "bin", "tsc");
+    if (existsSync(path)) return path;
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/** GAS は ??= などの ES2021 以降の構文を push の時に拒み、Bun.build は構文を変換しないので、ES2020 に直す。 */
+function lowerSyntax(code: string, from: string): string {
+  const tsc = findTsc(from) ?? findTsc(import.meta.dir);
+  if (!tsc) throw new BuildError("TypeScript が入っていない。作業 folder で bun install を打つ");
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), "gas-clasp-lower-"));
+  try {
+    const input = join(dir, BUNDLE);
+    const outDir = join(dir, "out");
+    writeFileSync(input, code);
+    const options = ["--allowJs", "--noCheck", "--ignoreConfig", "--target", "es2020", "--module", "esnext"];
+    const result = Bun.spawnSync(
+      [process.execPath, "--bun", tsc, input, ...options, "--types", "", "--outDir", outDir],
+      { cwd: dir },
+    );
+    const output = join(outDir, BUNDLE);
+    if (result.exitCode !== 0 || !existsSync(output)) {
+      throw new BuildError(`GAS が読める構文に変換できなかった: ${result.stdout}${result.stderr}`);
+    }
+    return readFileSync(output, "utf8");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 async function bundle(main: string): Promise<{ code: string; names: string[] } | null> {
   const failed = (logs: readonly unknown[]) => new BuildError(logs.map(String).join("\n"));
   const module = await Bun.build({ entrypoints: [main], format: "esm", target: "browser", throw: false });
@@ -90,7 +134,7 @@ async function bundle(main: string): Promise<{ code: string; names: string[] } |
   });
   const code = app.outputs[0];
   if (!app.success || !code) throw failed(app.logs);
-  return { code: `${await code.text()}${renderStubs(names)}`, names };
+  return { code: `${lowerSyntax(await code.text(), dirname(main))}${renderStubs(names)}`, names };
 }
 
 /** build を使わず、src の file をそのまま送るサービスか (FR-022)。 */

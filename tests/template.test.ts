@@ -5,15 +5,18 @@
 |P4|bootstrap.sh|macOS でない端末|何も変えずに止まる|macOS でない → login の移行の URL を示して止まる|
 |P1|findVersionProblems|clasp の版だけが変わった|問題として返す|clasp の版だけを変える → plugin の版を上げるよう示す|
 |P5|bootstrap.sh|承認を受けて Bun を入れた|入れたことを script に渡す|Bun を入れた → 入れたことを doctor に渡す|
+|P1|buildService|??=・数字の区切り・private field・static block (ES2021 以降)|ES2020 の構文に変えて出力する|新しい構文で書いた code → GAS が読める構文になり、動作は変わらない|
 */
 import { expect, test } from "bun:test";
-import { chmodSync, rmSync } from "node:fs";
+import { chmodSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import vm from "node:vm";
 import { PLUGIN_ROOT } from "../plugins/gas-clasp/src/shared/versions.ts";
 import { createService } from "../plugins/gas-clasp/src/workspace/service.ts";
 import { shareCode } from "../plugins/gas-clasp/src/workspace/shared.ts";
 import { addWeb } from "../plugins/gas-clasp/src/workspace/web.ts";
 import { createWorkspace } from "../plugins/gas-clasp/src/workspace/workspace.ts";
+import { buildService } from "../plugins/gas-clasp/templates/workspace/tools/build.ts";
 import { runCommand } from "../plugins/gas-clasp/templates/workspace/tools/clasp.ts";
 import { findVersionProblems, type VersionFacts } from "../scripts/check-versions.ts";
 import { fakeClasp, NEW_SERVICE, NOW, put, snapshot, tempDir } from "./helpers.ts";
@@ -129,4 +132,35 @@ test("検査だけの mode で Bun が無い → 承認の引数があっても�
   });
   expect(code).toBe(1);
   expect(output).toContain("fail Bun: 入っていない");
+});
+
+test("新しい構文で書いた code → GAS が読める構文になり、動作は変わらない", async () => {
+  const dir = tempDir();
+  put(join(dir, "appsscript.json"), "{}");
+  put(
+    join(dir, "src/main.ts"),
+    `class Counter {
+  static start = 0;
+  static {
+    Counter.start = 1_000;
+  }
+  #count = Counter.start;
+  next(): number {
+    return ++this.#count;
+  }
+}
+export function run(): string {
+  let name: string | null = null;
+  name ??= "名寄せ";
+  let empty = "";
+  empty ||= "?.??=";
+  return name + new Counter().next() + empty;
+}
+`,
+  );
+  await buildService(dir, join(dir, "dist"));
+  const code = readFileSync(join(dir, "dist/main.js"), "utf8");
+  expect(code).not.toMatch(/name \?\?=|\|\|=|1_000|#count|static \{/);
+  expect(code).toContain("function run()");
+  expect(vm.runInNewContext(`${code}\nrun()`)).toBe("名寄せ1001?.??=");
 });
