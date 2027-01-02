@@ -550,7 +550,7 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 | llms.txt    | site の直下 (か subpath) に置く、LLM 向けの資料の索引である。全文を同じ dir の `llms-full.txt` に置く慣習がある |
 | 共有 GAS ライブラリ | 動作を確かめた library だけを載せる一覧。file は `tested-gas-libraries.json` で、正本は共有 GAS ライブラリの repo (toolchain.md の R1)、写しは plugin (同 L13) にある。scriptId・userSymbol・型の npm 名・資料の URL と、動作を確かめた記録を持つ。要件で「共有 GAS ライブラリにある library」と書く時は、写しの期限内の行を指す。載っていない library も、scriptId を渡せば追加できる |
 | 使える library | 共有 GAS ライブラリにある library。追加・push・簡単な実行の 3 つを本 plugin の `add-library` で確かめ、保守者が承認したもの (toolchain.md の DR-011) |
-| 共有 GAS ライブラリの repo | 共有 GAS ライブラリと、候補の収集・確認・更新の仕組みを持つ公開の repo。仮の名前は `gas-library-registry` で、まだ作っていない (toolchain.md の DR-018) |
+| 共有 GAS ライブラリの repo | 共有 GAS ライブラリと、候補の収集・確認・更新の仕組みを持つ公開の repo。[`gas-library-registry`](https://github.com/wywy-llc/gas-library-registry) として 2027-01-02 に公開した (toolchain.md の DR-018) |
 | 候補の一覧 | 共有 GAS ライブラリの repo の branch `candidates` にある `candidates.json`。動作を確かめていない library で、次に確かめる物を選ぶためだけに使う。plugin とサイトは読まない |
 | 共有 GAS ライブラリの更新の準備 | 共有 GAS ライブラリの repo について、保守者の Mac の定期実行が行う、検出・候補の順位付け・確認・PR の用意 (toolchain.md の DR-016) |
 | 登録した page | 保守者が動作を確かめ、`registered.json` (toolchain.md の L17) に URL と中身の hash を載せた page。plugin が手順として従うのは、この page だけである |
@@ -607,7 +607,6 @@ test runner は `bun test` とする。doctor の起動形は実装時に決ま�
 - `services.json` の trigger を、clasp か Apps Script API で実物と照合できるか。できなければ、画面で確かめた日付を記録するに留める — Owner: [TBD:plugin作者]
 - 登録した page に、library と同じような確認の期限を付けるか。page の中身が同じでも、外部の service の側が変わると動かなくなりうる — Owner: [TBD:plugin作者]
 - 最初に登録する page をどれにするか。作者を問わず同じ条件で選ぶ。登録するには、toolchain.md の「登録した page からの構築」にある「手順の部分」を page に足す必要がある — Owner: repo の持ち主
-- 共有 GAS ライブラリの repo の名前を `gas-library-registry` にするか — Owner: repo の持ち主
 - 画面の `google.script.run` が呼ぶ関数を、build の stub で top-level に出せるか (Web 用の雛形の配備で確かめる) — Owner: [TBD:plugin作者]
 - 確認の期限の 180 日と、簡単な実行で見る範囲が実態に合うか (最初の 10 件の確かめ直しで落ちた件数から見直す) — Owner: [TBD:plugin作者]
 - Claude デスクトップの定期実行の session から、Claude in Chrome で試験用の account の Chrome を操作できるか (使えなければ、V3 を保守者への知らせに替える) — Owner: [TBD:plugin作者]
