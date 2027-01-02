@@ -323,7 +323,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 |repo|持つもの|持たないもの|受け取る data|渡す data|
 |-|-|-|-|-|
 |plugin (本 repo)|環境構築・`add-library`・作成の skill・登録した page の一覧 `registered.json`・共有 GAS ライブラリの写し|共有 GAS ライブラリの正本・候補の一覧・確認と収集の script・サイトの作り方|共有 GAS ライブラリの repo の tag から `tested-gas-libraries.json`。取り込むのは release の時だけ|release した版の `add-library` と雛形。共有 GAS ライブラリの repo が確認の道具に使う|
-|共有 GAS ライブラリの repo (新設・公開。仮の名前は `gas-library-registry`)|`tested-gas-libraries.json`・`candidates.json`・収集の package・確認の script・更新の準備と承認の設定|library 本体と型・plugin の code・サイトの page と build の起動|plugin の release。収集では GitHub の公開の情報|tag を付けた `tested-gas-libraries.json`|
+|共有 GAS ライブラリの repo ([`gas-library-registry`](https://github.com/wywy-llc/gas-library-registry)。公開)|`tested-gas-libraries.json`・`candidates.json`・収集の package・確認の script・更新の準備と承認の設定|library 本体と型・plugin の code・サイトの page と build の起動|plugin の release。収集では GitHub の公開の情報|tag を付けた `tested-gas-libraries.json`|
 |サイトの repo (`gas-library-hub-site`)|page・依頼の仕方の説明・自分の build の起動|共有 GAS ライブラリの正本・収集・確認・独自の合否|共有 GAS ライブラリの repo の `tested-gas-libraries.json`|無し|
 
 - library 本体は、今までどおり scriptId と版で読み込む。共有 GAS ライブラリの repo に写さず、共有 GAS ライブラリを npm package としても公開しない。
@@ -372,7 +372,7 @@ SessionStart hook は network に触れない (plugin-spec.md の NFR) ので、
 - 欠点: plugin の workflow が止まると、写しが古いままになる — Mitigation: 期限を過ぎた行は手元で使われなくなる (FR-063)。
 - 欠点: `add-library` の引数か `tested-gas-libraries.json` の形を変えると、読む側に影響する — Mitigation: 項目を足すだけの変更では `schemaVersion` を上げない。壊す変更では、新しい形を別の file で出し、古い形も 180 日は更新を続ける。`add-library` の約束を壊す時も、古い引数を 1 つ前の形として残す。
 
-共有 GAS ライブラリの repo はまだ無い。作るまでは、下の「共有 GAS ライブラリの repo の構成」と「共有 GAS ライブラリの更新」を本書に置き、作る時にそちらへ移す。
+共有 GAS ライブラリの repo は、2027-01-02 に [`gas-library-registry`](https://github.com/wywy-llc/gas-library-registry) として公開した。下の「共有 GAS ライブラリの repo の構成」と「共有 GAS ライブラリの更新」は、その repo へ移す予定だが、まだ移しておらず、本書に置いている。
 
 ## plugin repo の構成
 
