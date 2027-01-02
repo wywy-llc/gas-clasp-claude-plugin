@@ -91,7 +91,7 @@ footer { background: var(--ink); color: #fff; font-size: 15px; }
 footer .wrap { padding-block: 22px; }
 footer a, footer a:hover { color: #fff; }
 
-@media (min-width: 821px) {
+@media screen and (min-width: 821px) {
   .js .steps { grid-template-columns: 320px 1fr; grid-template-rows: repeat(6, auto) 1fr; gap: 8px 40px; min-height: 440px; }
   .js .steps li { display: contents; }
   .js .steps h4 { grid-column: 1; }
@@ -112,5 +112,8 @@ footer a, footer a:hover { color: #fff; }
   .detail .you { padding: 14px 16px; }
 }
 @media print {
-  .js .panel:not(.on) { display: block; }
+  .js .panel:not(.on), .js .way[hidden], .js .way > h3 { display: block !important; }
+  .js .detail[hidden] { display: grid !important; }
+  .ways, .move { display: none !important; }
+  .steps li { break-inside: avoid; }
 }

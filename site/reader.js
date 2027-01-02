@@ -18,9 +18,18 @@
     for (const button of wayButtons) button.setAttribute("aria-pressed", String(button.dataset.way === id));
   };
 
+  // 壊れた % 列の # は decodeURIComponent が例外を投げるので、指す場所が無いものとして扱う
+  const hashTarget = () => {
+    try {
+      return document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    } catch {
+      return null;
+    }
+  };
+
   // URL の # が指す場所を含む立場と頼み方を開く。指す場所が無ければ、はじめて使う人の内容を開く
   const openHash = () => {
-    const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    const target = hashTarget();
     const panel = target?.closest(".panel");
     showPanel(panel ? panel.id : "use");
     const way = target?.closest(".way");
@@ -80,13 +89,30 @@
     link.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      if (location.hash !== link.hash) {
+        savePosition();
+        history.pushState({ y: scrollY }, "", link.hash);
+      }
       openHash();
     });
   }
+  // 立場を切り替えた後の「戻る」では、ブラウザが立場の先頭へ移動してしまう。閲覧位置を履歴に残し、そこへ戻す
+  const savePosition = () => history.replaceState({ y: scrollY }, "");
+  const openAndScroll = () => {
+    const target = openHash();
+    const y = history.state?.y;
+    if (y === undefined) target?.scrollIntoView();
+    else scrollTo(0, y);
+    savePosition();
+  };
+  let saveTimer;
+  addEventListener("scroll", () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(savePosition, 150);
+  });
   addEventListener("popstate", openHash);
-  addEventListener("hashchange", () => openHash()?.scrollIntoView());
+  addEventListener("hashchange", openAndScroll);
 
   document.documentElement.classList.add("js");
-  openHash()?.scrollIntoView();
+  openAndScroll();
 })();
