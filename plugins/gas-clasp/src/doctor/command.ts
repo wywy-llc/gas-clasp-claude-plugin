@@ -9,7 +9,8 @@ import { type DoctorDeps, type DoctorOptions, runDoctor } from "./doctor.ts";
 export const DOCTOR_HELP = `doctor [--check] [--workspace <path>] [--service <id>]
   検査と修正: --approve-tools --creds <JSON の path> --approve-root-dir --approve-push
   CLAUDE.md : --approve-claude-md | --append-claude-md
-  サービス  : (--new [--type sheets|standalone] [--js] | --clone <scriptId か URL>) --id <id> --name <名前> --purpose <目的>`;
+  サービス  : (--new [--type sheets|standalone] [--js] | --clone <scriptId か URL>) --id <id> --name <名前> --purpose <目的>
+  登録した page から作る前: --for-page (サービスが無くても fail にせず、作らない)`;
 
 export class UsageError extends Error {
   override readonly name = "UsageError";
@@ -35,10 +36,14 @@ export function parseDoctorOptions(argv: readonly string[]): DoctorOptions {
       "approve-claude-md": { type: "boolean", default: false },
       "append-claude-md": { type: "boolean", default: false },
       "approve-push": { type: "boolean", default: false },
+      "for-page": { type: "boolean", default: false },
     },
   });
   let create: ServiceRequest | null = null;
   if (values.new && values.clone !== undefined) throw new UsageError("--new と --clone は同時に使えない");
+  if (values["for-page"] && (values.new || values.clone !== undefined)) {
+    throw new UsageError("--for-page の時は --new と --clone を付けない。表と GAS は build-page が作る");
+  }
   if (values.new || values.clone !== undefined) {
     if (!values.id || !values.name || !values.purpose) throw new UsageError("--id・--name・--purpose が要る");
     if (values.type !== "sheets" && values.type !== "standalone") {
@@ -64,6 +69,7 @@ export function parseDoctorOptions(argv: readonly string[]): DoctorOptions {
     approveRootDir: values["approve-root-dir"],
     claudeMd: values["approve-claude-md"] ? "replace" : values["append-claude-md"] ? "append" : "none",
     approvePush: values["approve-push"],
+    forPage: values["for-page"],
   };
 }
 

@@ -16,7 +16,7 @@
 <header class="band hero">
   <h1>作りたいものを伝えると、Claude が Google Apps Script (GAS) を作って動かす</h1>
   <p class="lead">Google Apps Script (GAS) は、スプレッドシートの自動化や社内 Web サイトを作れる Google の実行環境である。<b class="p">gas-clasp plugin</b> を入れた Claude は、日本語の依頼か、作り方を載せたページの URL を受け取ると、GAS を作り、実際に動くことを確かめる。<b class="h">GAS Library Hub</b> は、その頼み方を伝える。</p>
-  <p class="status"><strong>まだ使えない。</strong>2026-12-29 の時点では設計の段階で、plugin のコードはまだ無く、インストールもできない。このページは、これから作る物の構想を説明している。</p>
+  <p class="status"><strong>macOS で使える。</strong>2027-01-02 の時点で、plugin はインストールでき、環境の用意・ライブラリの追加・日本語の依頼からの作成まで進められる。始め方は <a href="https://github.com/wywy-llc/gas-clasp-claude-plugin#入れ方">plugin の入れ方</a>にある。<strong>まだ無い物</strong>は、Windows への対応・動作を確かめて載せたライブラリ・登録したページ・作り直した GAS Library Hub である。</p>
 
   <figure class="map">
     <svg class="wide" viewBox="19 20 1093 542" role="img" aria-label="全体の図。利用者は plugin に、日本語の文かページの URL で頼み、plugin は利用者の Google アカウントで GAS を動かして結果を知らせる。共有 GAS ライブラリ (tested-gas-libraries.json) は、動作を確かめたライブラリだけを載せる一覧で、plugin ともサイトとも別のリポジトリにある。共有 GAS ライブラリのリポジトリは plugin の道具でライブラリを確かめ、plugin は公開する版に共有 GAS ライブラリの写しを入れ、GAS Library Hub は共有 GAS ライブラリを読んで表示し、利用者に頼み方を伝える。">
@@ -149,7 +149,7 @@
       </ul>
     </div>
   </div>
-  <p class="note"><a href="https://appscripthub.com/">公開中の GAS Library Hub</a> は、作り直す前のサイトである。今載っている 72 件のライブラリは、動作を確かめたものではない。上の役割は、作り直した後のものである。共有 GAS ライブラリのリポジトリは、まだ作っていない。</p>
+  <p class="note"><a href="https://appscripthub.com/">公開中の GAS Library Hub</a> は、作り直す前のサイトである。今載っている 72 件のライブラリは、動作を確かめたものではない。上の役割は、作り直した後のものである。共有 GAS ライブラリのリポジトリはまだ公開しておらず、plugin に入れた写しに載っているライブラリは 0 件である。</p>
 </section>
 
 <section class="band tint" id="url">
@@ -270,31 +270,31 @@
 
 <section class="band tint" id="apps">
   <h2>ほかのアプリとのつなぎ方</h2>
-  <p>Claude からアプリのデータを読み書きしたい時は、アプリごとに決めた方法を使い、利用者本人の権限でつなぐ。使えるようになる時期は、下の「できあがる順番」の Phase 4 である。GAS ライブラリを追加する方法だけは、Phase 2 から使える。</p>
+  <p>Claude からアプリのデータを読み書きしたい時は、アプリごとに決めた方法を使い、利用者本人の権限でつなぐ。macOS では、次のどの方法も plugin が案内する。</p>
   <table>
     <thead><tr><th>アプリ</th><th>つなぎ方</th></tr></thead>
     <tbody>
       <tr><td>Google スプレッドシート・Slack・Notion など</td><td>Claude の公式コネクタを有効にしてログインする</td></tr>
       <tr><td>Google Chat・Google Tasks・Google の連絡先</td><td>使いたい人だけが、Google 公式のコマンドラインツール (gwscli) を入れる</td></tr>
-      <tr><td>マネーフォワード クラウド請求書</td><td>GAS ライブラリをプロジェクトに追加する。共有 GAS ライブラリに載るまでは、動作を確かめていないと伝える</td></tr>
+      <tr><td>マネーフォワード クラウド請求書</td><td>ライブラリのスクリプト ID を Claude に渡し、GAS のプロジェクトに追加する。共有 GAS ライブラリに載るまでは、動作を確かめていないと伝える</td></tr>
     </tbody>
   </table>
 </section>
 
 <section class="band" id="phases">
   <h2>できあがる順番</h2>
-  <p>ライブラリを追加する道具が plugin にできてから、その道具でライブラリを確かめて共有 GAS ライブラリを作る。plugin の Phase 1 は、GAS の開発道具 clasp に付属するログイン用のクライアントが無効になる 2027-03-01 より前に終える計画である。</p>
+  <p>ライブラリを追加する道具が plugin にできてから、その道具でライブラリを確かめて共有 GAS ライブラリを作る。plugin の Phase 1 は、GAS の開発道具 clasp に付属するログイン用のクライアントが無効になる 2027-03-01 より前に終える計画で、2026-12-30 に公開した。</p>
   <div class="road">
     <h3 class="lane plugin">gas-clasp plugin</h3>
-    <div class="st plugin c1"><b>Phase 1</b><p>macOS で plugin をインストールし、環境を整えられる。</p></div>
-    <div class="st plugin c2"><b>Phase 2</b><p>ライブラリを追加できる。共有 GAS ライブラリの写しを入れる。</p></div>
-    <div class="st plugin c3"><b>Phase 3</b><p>日本語の依頼から、表の自動化と社内 Web サイトが動く。登録したページの URL からも作れる。</p></div>
-    <div class="st plugin c4"><b>Phase 4</b><p>Windows と、ほかのアプリへの接続に対応する。</p></div>
+    <div class="st plugin c1"><b>Phase 1 (使える)</b><p>macOS で plugin をインストールし、環境を整えられる。</p></div>
+    <div class="st plugin c2"><b>Phase 2 (使える)</b><p>ライブラリを追加できる。共有 GAS ライブラリの写しを入れる。写しは、今は 0 件である。</p></div>
+    <div class="st plugin c3"><b>Phase 3 (使える)</b><p>日本語の依頼から、表の自動化と社内 Web サイトが動く。登録したページの URL からも作れる。登録したページは、今は 0 件である。</p></div>
+    <div class="st plugin c4"><b>Phase 4 (一部が使える)</b><p>Windows と、ほかのアプリへの接続に対応する。接続の案内は使える。Windows への対応は始めていない。</p></div>
     <h3 class="lane list">共有 GAS ライブラリ</h3>
-    <div class="st list c2"><b>Phase 2 の途中</b><p>ライブラリを追加する道具を公開した後にリポジトリを作り、最初のライブラリを確かめて載せる。</p></div>
+    <div class="st list c2"><b>Phase 2 の途中 (これから)</b><p>ライブラリを追加する道具を公開した後にリポジトリを作り、最初のライブラリを確かめて載せる。</p></div>
     <div class="st list c3"><b>その後</b><p>確認の期限が来た時と、新しい版が出た時に、動作を確かめ直す。</p></div>
   </div>
-  <p class="note">すでに clasp で GAS を開発している人には、ログインの移行・ライブラリの追加・型定義の用意だけに対応する計画である。今あるプロジェクトの道具とビルドの設定は変えない。</p>
+  <p class="note">すでに clasp で GAS を開発している人には、ログインの移行・ライブラリの追加・型定義の用意だけに対応している。今あるプロジェクトの道具とビルドの設定は変えない。</p>
 </section>
 
 <section class="band tint" id="docs">
@@ -308,6 +308,6 @@
 </section>
 </main>
 
-<footer class="band"><p><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin">wywy-llc/gas-clasp-claude-plugin</a>　2026-12-29 の設計にもとづく</p></footer>
+<footer class="band"><p><a href="https://github.com/wywy-llc/gas-clasp-claude-plugin">wywy-llc/gas-clasp-claude-plugin</a>　2026-12-29 の設計と、2027-01-02 の plugin の状態にもとづく</p></footer>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {
   "name": "gas-clasp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Google Apps Script (GAS) の環境構築から、スプレッドシートの自動化と社内 Web サイトが動く所までを、日本語の依頼で進める",
   "author": {
     "name": "wywy LLC",

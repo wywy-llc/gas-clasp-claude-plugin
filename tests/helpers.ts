@@ -152,6 +152,7 @@ export const DOCTOR_DEFAULTS: DoctorOptions = {
   approveRootDir: false,
   claudeMd: "none",
   approvePush: false,
+  forPage: false,
 };
 
 export const NEW_SERVICE = {

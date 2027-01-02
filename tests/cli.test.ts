@@ -82,6 +82,8 @@ test("doctor の引数の組合せが違う → UsageError", async () => {
     container: "sheets",
     language: "js",
   });
+  expect(() => parseDoctorOptions(["--for-page", "--new", ...names])).toThrow(UsageError);
+  expect(parseDoctorOptions(["--for-page"]).forPage).toBe(true);
   await expect(doctorCommand(["--unknown"])).rejects.toThrow();
   expect(realDeps().platform).toBe(process.platform);
 });
