@@ -21,7 +21,7 @@
     <b class="name">gas-clasp plugin</b>
     <h1>自動にしたい作業を伝えると、Claude が Google Apps Script (GAS) を作って動かす</h1>
     <p class="lead">GAS は、Google のサービスを動かすプログラムを作る仕組みである。たとえば、毎朝決まった時刻に売上の表を集計し、結果をメールで送れる。コードは Claude が書き、実際に動くことも確かめる。社内 Web サイトも作れる。</p>
-    <p class="status"><b>macOS で使える。</b><a href="#install">2 つのコマンドでインストール</a>できる。2027-01-02 の時点で、Windows への対応・動作を確かめて載せたライブラリ・登録したページは、まだ無い。</p>
+    <p class="status"><b>macOS で使える。</b><a href="#install">2 つのコマンドでインストール</a>できる。2027-01-02 の時点で、Windows への対応と登録したページは、まだ無い。動作を確かめたライブラリも、plugin にはまだ入っていない。</p>
     <figure class="map">
       <svg class="wide" viewBox="-2 22 1084 352" role="img" aria-label="全体の図。1、利用者が、言葉かページの URL で Claude に頼む。2、gas-clasp plugin を入れた Claude が、環境を整え、ライブラリを選び、コードを書き、利用者の Google アカウントで動かす。3、動くか確かめた結果を利用者に知らせる。これを支える仕組みが 2 つある。共有 GAS ライブラリは、動作を確かめたライブラリだけを載せ、plugin に写しを入れる。GAS Library Hub は、共有 GAS ライブラリを読んで表示し、利用者に頼み方を伝える。">
         <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#10231f"/></marker></defs>
@@ -79,7 +79,7 @@
         <rect x="11" y="558" width="338" height="62" rx="10" fill="#e6efec" stroke="#0b5d4b" stroke-width="2"/>
         <text x="180" y="584" class="m b" text-anchor="middle">GAS Library Hub</text><text x="180" y="607" class="s" text-anchor="middle">利用者に頼み方を伝えるサイト</text>
       </svg>
-      <figcaption>GAS Library Hub は作り直す前で、図は作り直した後の役割を示す。共有 GAS ライブラリに載っているライブラリは、まだ 0 件である。</figcaption>
+      <figcaption>GAS Library Hub は作り直す前で、図は作り直した後の役割を示す。共有 GAS ライブラリには、動作を確かめたライブラリを載せ始めた。2027-01-02 の時点で、plugin に入れた写しにはまだ入っていない。</figcaption>
     </figure>
     <nav class="readers" aria-label="読む人の立場">
       <a href="#use"><b>GAS をはじめて使う</b><span>頼み方・利用者の操作・安全</span></a>
@@ -265,7 +265,7 @@
       <p>npm がパッケージの一覧・道具・Web サイトを分けているのと同じ考え方である。それぞれのリポジトリ (コードや文書の保管場所) だけで内容を直せる。</p>
       <ul class="items">
         <li><h3>gas-clasp plugin</h3><p>GAS を作って動かす。公開する版ごとに、共有 GAS ライブラリの写しを入れる。写しがあるので、ほかの 2 つに接続できなくてもライブラリを選べる。</p></li>
-        <li><h3>共有 GAS ライブラリ</h3><p>動作を確かめたライブラリだけを載せ、人が承認した時だけ更新する。<a href="https://github.com/wywy-llc/gas-library-registry">リポジトリ</a>は 2027-01-02 に公開した。plugin に入れた写しに載っているライブラリは、まだ 0 件である。</p></li>
+        <li><h3>共有 GAS ライブラリ</h3><p>動作を確かめたライブラリだけを載せ、人が承認した時だけ更新する。<a href="https://github.com/wywy-llc/gas-library-registry">リポジトリ</a>は 2027-01-02 に公開し、最初に OAuth2 for Apps Script を載せた。同じ日の時点で、plugin に入れた写しにはまだ入っていない。</p></li>
         <li><h3>GAS Library Hub</h3><p>始め方と頼み方を伝え、共有 GAS ライブラリを読んで表示する。<a href="https://appscripthub.com/">公開中のサイト</a>は作り直す前のもので、載っている 72 件は動作を確かめたものではない。</p></li>
       </ul>
     </div>
@@ -291,7 +291,7 @@
       <p>plugin は 2026-12-30 に公開した。</p>
       <ol class="items four">
         <li><h3>Phase 1 (使える)</h3><p>macOS で plugin をインストールし、環境を整えられる。</p></li>
-        <li><h3>Phase 2 (使える)</h3><p>ライブラリを追加できる。動作を確かめたライブラリを載せるのは、これからである。</p></li>
+        <li><h3>Phase 2 (使える)</h3><p>ライブラリを追加できる。動作を確かめたライブラリは、共有 GAS ライブラリに載せ始めた。plugin からは、写しに入った物を選べる。</p></li>
         <li><h3>Phase 3 (使える)</h3><p>依頼の文から、表の自動化と社内 Web サイトを作れる。登録したページの URL からも作れるが、登録したページはまだ 0 件である。</p></li>
         <li><h3>Phase 4 (一部が使える)</h3><p>ほかのアプリへの接続の案内は使える。Windows への対応は始めていない。</p></li>
       </ol>
