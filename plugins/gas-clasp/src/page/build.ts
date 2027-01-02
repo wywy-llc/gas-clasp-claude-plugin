@@ -7,6 +7,7 @@ import { createService, type ServiceDeps, type ServiceRequest } from "../workspa
 import { readJsonObject, serviceDir } from "../workspace/target.ts";
 import { type CheckedPage, PageError } from "./check.ts";
 import { findOutsideChange } from "./configurable.ts";
+import type { RegisteredPage } from "./registered.ts";
 
 const MAIN = "// 登録した page の code は page/ にある。ここには何も足さない。\nexport {};\n";
 const recordPath = (dir: string) => join(dir, "page.json");
@@ -51,6 +52,19 @@ export async function createFromPage(
   const { id, url, source } = checked.page;
   writeFileSync(recordPath(dir), `${JSON.stringify({ id, url, commit: source.commit }, null, 2)}\n`);
   return service;
+}
+
+/** 作った物の URL と、キーが要る時だけ、入れる画面・プロパティの名前・取得先を示す文 (FR-078・FR-085)。 */
+export function describeBuilt(service: Service, page: RegisteredPage): string[] {
+  const sheet = service.spreadsheets[0]?.url ?? "";
+  const lines = [`作った: スプレッドシート ${sheet}、GAS https://script.google.com/d/${service.scriptId}/edit`];
+  if (page.secrets.length === 0) return lines;
+  const keys = page.secrets.map(({ property, obtainUrl }) => `${property} (取得先: ${obtainUrl})`).join("、");
+  return [
+    ...lines,
+    `API キーを入れる画面: https://script.google.com/home/projects/${service.scriptId}/settings`,
+    `入れるスクリプト プロパティ: ${keys}`,
+  ];
 }
 
 /** サービスを作った時の page の URL。登録した page から作っていなければ error にする。 */

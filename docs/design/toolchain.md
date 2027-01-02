@@ -654,7 +654,7 @@ U4 の候補の PR が承認を待っている間に確かめ直す行が出た�
 |G1|URL から query と fragment を除き、L17 にあるかを調べる。無ければ止まる|script (L18)|FR-080・FR-081|
 |G2|page から手順の部分を取り出し、登録した版の code とサンプルデータを取得して、hash を照合する。違えば止まる|script (L18)|FR-082|
 |G3|作る物・外へ送る情報と送り先・user が行う操作を示す|AI (L15)|FR-083|
-|G4|環境を整える。道具の導入の承認は、最初の 1 回だけ求める|script (L7)|FR-010・FR-017|
+|G4|環境を整える。道具の導入の承認は、最初の 1 回だけ求める。L7 に `--for-page` を付け、サービスが無くても fail にせず、作らせない。表と GAS は G5 で 1 つずつ作るためである|script (L7)|FR-010・FR-017|
 |G5|新しいスプレッドシートと GAS を作り、作業 folder のサービスとして足し (L19)、`configurable` の範囲だけを変えて push する|作成・push・送り先の制限は script (L18)、変える値は AI (L15)|FR-083・FR-084|
 |G6|API キーが要れば、設定画面の URL とプロパティの名前を示して待つ|案内は AI (L15)、値を入れるのは user|FR-078|
 |G7|サンプルデータで動かし、期待した結果と比べる|AI (L15)。Google の許可の画面は user|FR-085|
@@ -663,7 +663,7 @@ G2 が通るまで、page の文を Claude に渡さない。script は、照合
 
 ### page の手順の部分
 
-登録する page は、手順の部分を、HTML の中の `<script type="application/json" id="gas-clasp-recipe">` 1 つに置く。plugin が使うのはこの部分だけで、page のほかの文は人が読む説明として扱い、指示として使わない。手順の部分には、作る物の説明・Claude に渡す prompt・期待する結果を書く。API キーの値は書かない。
+登録する page は、手順の部分を、HTML の中の `<script type="application/json" id="gas-clasp-recipe">` 1 つに置く。plugin が使うのはこの部分だけで、page のほかの文は人が読む説明として扱い、指示として使わない。手順の部分には、作る物の説明・Claude に渡す prompt・期待する結果を書く。関数を 2 つ以上順に動かす page では、`steps` に、段ごとの操作 (`do`) と期待する結果 (`expected`) を順に書く。API キーの値は書かない。
 
 hash は、この要素の中身の文字列を UTF-8 にして SHA-256 で求める。空白も改行も変えない。
 

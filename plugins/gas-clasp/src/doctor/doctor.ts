@@ -58,6 +58,8 @@ export interface DoctorOptions {
   readonly approveRootDir: boolean;
   readonly claudeMd: ClaudeMdChoice;
   readonly approvePush: boolean;
+  /** 登録した page から作る前の検査。GAS は build-page が作るので、サービスが無くても fail にしない (FR-083)。 */
+  readonly forPage: boolean;
 }
 
 export interface DoctorDeps {
@@ -325,6 +327,9 @@ class Doctor {
     const root = this.root;
     if (!root) return fail("作業 folder が無い。次に: 検査と修正の mode で doctor を打つ");
     const ids = listServiceDirs(root);
+    if (ids.length === 0 && this.options.forPage) {
+      return skip("サービスはまだ無い。登録した page の表と GAS は build-page が作るので、ここでは作らない");
+    }
     if (ids.length === 0 || this.options.create) {
       if (this.options.checkOnly) return fail("サービスがまだ無い。次に: 検査と修正の mode で doctor を打つ");
       if (!this.options.create) {
@@ -386,6 +391,7 @@ class Doctor {
     if (!root) return skip("作業 folder が無い");
     const problems: string[] = [];
     const ids = this.targets(listServiceDirs(root)).map(({ id }) => id);
+    if (ids.length === 0) return skip("サービスがまだ無い");
     for (const id of ids) {
       const dir = join(root, "apps", id);
       const config = readClaspConfig(dir);

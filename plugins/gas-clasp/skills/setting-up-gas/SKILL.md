@@ -32,6 +32,7 @@ fail が無くなるまで、次の表に従って打ち直す。pass した段�
 |`wait login`|browser で許可するよう伝えて待つ||
 |Apps Script API が無効|設定の URL と、押す toggle の名前を示し、終わったと言われるまで待つ|(同じ引数で打ち直す)|
 |サービスがまだ無い|作りたい物を聞いていれば、それに合う `--id` (英小文字の kebab-case)・`--name` (日本語の名前)・`--purpose` (誰に何をするかの 1 文) を決める。新しく作るか、今ある GAS を取り込むかが依頼から分からない時だけ尋ねる|`--new --type sheets` (表と結び付けない時は `standalone`) か `--clone <scriptId か URL>`|
+|登録した page から作る前の検査|表と GAS は後の `build-page` が作るので、どの回にも `--for-page` を付け、サービスを作らない|`--for-page`|
 |`rootDir` が違う|書き換えてよいかを尋ねる|`--approve-root-dir`|
 |取り込んだ GAS をまだ push していない|同じ code を書き戻してよいかを尋ねる|`--approve-push`|
 |`CLAUDE.md` の区間が書き換えられている|差分を示し、替えてよいかを尋ねる|`--approve-claude-md`|

@@ -6,7 +6,7 @@ import { realDeps, UsageError } from "../doctor/command.ts";
 import { CLASP_VERSION, readPluginVersion } from "../shared/versions.ts";
 import { today } from "../workspace/service.ts";
 import { requireClasp, requireService, requireWorkspace } from "../workspace/target.ts";
-import { createFromPage, findPageProblems, pushPage, readPageUrl } from "./build.ts";
+import { createFromPage, describeBuilt, findPageProblems, pushPage, readPageUrl } from "./build.ts";
 import { type CheckedPage, checkPage, fetchPage, PageError } from "./check.ts";
 import { completeDraft, readCandidate, registerPage, saveCandidate } from "./register.ts";
 import { REGISTERED_PATH, readRegistered } from "./registered.ts";
@@ -74,9 +74,7 @@ async function build(values: Values, checked: CheckedPage): Promise<{ root: stri
     { clasp, now: deps.now, timeZone: deps.timeZone },
   );
   await deps.run([deps.bunPath, "install"], root);
-  const sheet = service.spreadsheets[0]?.url ?? "";
-  console.log(`作った: スプレッドシート ${sheet}、GAS https://script.google.com/d/${service.scriptId}/edit`);
-  console.log(`API キーを入れる画面: https://script.google.com/home/projects/${service.scriptId}/settings`);
+  for (const line of describeBuilt(service, checked.page)) console.log(line);
   return { root, id };
 }
 

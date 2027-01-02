@@ -15,6 +15,7 @@ const CHECK_ONLY: DoctorOptions = {
   approveRootDir: false,
   claudeMd: "none",
   approvePush: false,
+  forPage: false,
 };
 
 /** GAS の folder か。親に置かれた .clasp.json では、関係の無い作業に案内を出さない (NR-004)。 */

@@ -7,12 +7,19 @@
 |P3|parseRegistered|証拠・hash・送り先の形が違う行|RegisteredError を投げる|証拠の無い行・重複・広い送り先 → 直す所をすべて示す|
 |P4|checkPage|転送・404・network の失敗|転送は登録に無い扱い、ほかは読めない URL を示す|転送と 404 → 作らずに止まる|
 |P5|registerPage|書いた後の一覧が検査に落ちる|元の中身に戻す|別の id で同じ URL を登録する → 一覧を元に戻す|
+|P2|describeBuilt|キーが要らない page|設定画面を示さない|作った後の案内 → キーが要る時だけ設定画面とプロパティの名前を出す|
 |P6|readCandidate|verify-page で作っていないサービス|error にする|候補の無いサービス → 登録しない|
 */
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createFromPage, findPageProblems, pushPage, readPageUrl } from "../plugins/gas-clasp/src/page/build.ts";
+import {
+  createFromPage,
+  describeBuilt,
+  findPageProblems,
+  pushPage,
+  readPageUrl,
+} from "../plugins/gas-clasp/src/page/build.ts";
 import { checkPage, extractRecipe, type FetchLike, findPage, PageError } from "../plugins/gas-clasp/src/page/check.ts";
 import { findOutsideChange, isPlainData } from "../plugins/gas-clasp/src/page/configurable.ts";
 import { completeDraft, readCandidate, registerPage, saveCandidate } from "../plugins/gas-clasp/src/page/register.ts";
@@ -25,6 +32,7 @@ import {
 } from "../plugins/gas-clasp/src/page/registered.ts";
 import { sha256 } from "../plugins/gas-clasp/src/workspace/claude-md.ts";
 import { createWorkspace } from "../plugins/gas-clasp/src/workspace/workspace.ts";
+import { readLedger } from "../plugins/gas-clasp/templates/workspace/tools/ledger.ts";
 import { fakeClasp, NOW, put, putJson, readJson, tempDir } from "./helpers.ts";
 
 const URL_A = "https://example.com/blogs/nayose";
@@ -267,4 +275,18 @@ test("別の id で同じ URL を登録する → 一覧を元に戻す", () => 
 test("候補の無いサービス → 登録しない", async () => {
   const { root } = await build();
   expect(() => readCandidate(root, "nayose")).toThrow("verify-page");
+});
+
+test("作った後の案内 → キーが要る時だけ設定画面とプロパティの名前を出す", async () => {
+  const { root } = await build();
+  const service = readLedger(root).services[0];
+  if (!service) throw new Error("サービスが無い");
+  const settings = `https://script.google.com/home/projects/${service.scriptId}/settings`;
+  const withKey = describeBuilt(service, ROW).join("\n");
+  for (const text of [settings, "EXAMPLE_API_KEY", "https://example.com/keys", `/d/${service.scriptId}/edit`]) {
+    expect(withKey).toContain(text);
+  }
+  const withoutKey = describeBuilt(service, { ...ROW, secrets: [] }).join("\n");
+  expect(withoutKey).toContain(`/d/${service.scriptId}/edit`);
+  expect(withoutKey).not.toContain("/settings");
 });

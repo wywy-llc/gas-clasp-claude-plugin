@@ -9,6 +9,7 @@
 |P2|Bun の版|固定した版の 1 つ下|承認を求める|Bun が 1 つ古い → 承認の文に Bun の行が出る|
 |P3|checkApi|既存の project の list-versions が API 無効の error を返す|設定の URL を示す|既存の project で API が無効 → API の段が fail になり設定の URL を示す|
 |P2|checkProject|ある id に違う名前の物を --new で頼む|作らずに別の id を求める|同じ id で違う物を頼む → 作らずに別の id を求める|
+|P2|checkProject|登録した page から作る前で、サービスが 0 件|サービスを作らず、fail にもしない|登録した page から作る前の空の作業 folder → GAS を作らずに 0 で終わる|
 |P6|承認の記録|bootstrap.sh がこの実行で Bun を入れた|Bun も承認済みとして残す|この実行で Bun を入れた → 次に版が上がっても承認を求めない|
 |P6|作業 folder の版の記録|記録が今の plugin より新しく、道具の版が違う|道具を入れず、plugin の更新を示す|今より新しい plugin で作った folder → 道具を変えずに plugin の更新を示す|
 */
@@ -360,4 +361,29 @@ test("今より新しい plugin で作った folder → 道具を変えずに pl
   expect(machine.lines.find((text) => text.startsWith("fail clasp"))).toContain("plugin を新しい版に更新");
   expect(machine.commands).toEqual([]);
   expect(snapshot(root)).toEqual(before);
+});
+
+test("登録した page から作る前の空の作業 folder → GAS を作らずに 0 で終わる", async () => {
+  const clasp = fakeClasp();
+  const machine = fakeMachine(clasp);
+  expect(await runDoctor(options({ approveTools: true, forPage: true }), machine.deps)).toBe(0);
+  expect(stageLines(machine.lines).map((line) => line.split(":")[0])).toEqual([
+    "pass Bun",
+    "pass clasp",
+    "pass login",
+    "pass Apps Script API",
+    "skip project",
+    "skip build",
+  ]);
+  expect(machine.lines.join("\n")).toContain("build-page");
+  expect(clasp.calls.map((call) => call[0])).not.toContain("create-script");
+  expect(readJson(join(machine.deps.cwd, "services.json"))).toMatchObject({ services: [] });
+});
+
+test("登録した page から作る前でも login が無い → fail のまま止まる", async () => {
+  const clasp = fakeClasp();
+  clasp.user = { loggedIn: false };
+  const machine = fakeMachine(clasp);
+  expect(await runDoctor(options({ approveTools: true, forPage: true }), machine.deps)).toBe(1);
+  expect(machine.lines.join("\n")).toContain("fail login");
 });
